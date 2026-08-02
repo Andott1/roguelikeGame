@@ -41,7 +41,11 @@ function Save.loadProfile()
     if chunk then
       local ok, loaded = pcall(chunk)
       if ok and type(loaded) == "table" then
-        for k, v in pairs(loaded) do profile[k] = v end
+        for k, v in pairs(loaded) do
+          if k=="settings" and type(v)=="table" then
+            for setting,value in pairs(v) do profile.settings[setting]=value end
+          else profile[k]=v end
+        end
       end
     end
   end

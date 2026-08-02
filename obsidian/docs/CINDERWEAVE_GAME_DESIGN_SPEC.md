@@ -1158,16 +1158,17 @@ Assists do not block story, Weaver, Rune, or arena unlocks. They disable only ca
 
 ### 31.1 Visual thesis
 
-**Readable industrial alchemy:** chunky painterly pixel forms, soot-dark ground, aged brass machinery, pale teal player identity, and materials that read as broad tactical shapes.
+**Readable industrial alchemy:** chunky outlined cartoon forms, soot-dark ground, aged brass machinery, pale teal player identity, and materials that read as broad tactical shapes.
 
-The game should look handcrafted rather than like generic retro nostalgia. Sprites may use a low-resolution base, but lighting masks, material edges, normal detail, and UI are rendered cleanly at output resolution.
+The game should look handcrafted rather than like generic retro nostalgia. Characters use simple static illustrated cutouts with thick silhouettes, restrained two-step shading, and little detail below the size at which it can affect play. Materials, telegraphs, and UI remain clean at output resolution.
 
 ### 31.2 Character
 
 - Weavers are small but identifiable by mask silhouette, coat shape, and one accent color.
 - The player uses a persistent pale outline and a subdued circular foot marker.
 - Foci orbit at six fixed visual lanes so their state can be read without checking the HUD.
-- Animation prioritizes locomotion and hit readability over elaborate idle acting.
+- Routine locomotion is code-driven deformation of one approved static sprite: squash, stretch, vertical bob, and directional lean around a bottom-center anchor.
+- Hit response briefly widens and compresses the same sprite. Authored frame animation is reserved for state changes that cannot read through deformation alone.
 
 ### 31.3 Enemies
 

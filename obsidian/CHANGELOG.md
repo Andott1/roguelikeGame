@@ -1,5 +1,133 @@
 # Changelog
 
+## 2026-08-02 — Combat feedback, material effects, and camera polish
+
+### Added
+
+- Eight-effect combat-feedback atlas for enemy bolts, rush trails, boss slams, boss beams, Focus charge, hit sparks, elite auras, and boss-phase eruptions.
+- Animated type-specific fire, acid, water, brine, ice, steam, oil, resin, and metal surface details with enemy-ownership region contours and armed-hazard countdowns.
+- Visible charge states for rush and ranged-acid enemies, segmented elite auras, persistent boss-phase aura, and separate boss attack-resolution effects.
+- Capped world-only camera trauma plus brief cast, hit, Ward, damage, boss-attack, and phase-transition color feedback.
+- Screen Shake and Combat Flashes controls, with Settings & Audio available from the pause menu.
+- Charge, enemy-attack, and boss-slam cues, bringing the procedural bank to eighteen semantic effects.
+
+### Changed
+
+- Enemy circles, lines, and cones now use toothed, edged, filled, and striped geometry instead of a single generic outline.
+- Enemy projectiles use illustrated red-orange bolts with travel trails; Focus devices expose a cool charge halo immediately before and after casting.
+- The HUD remains stationary while the illustrated world, materials, enemies, and telegraphs receive camera impulse.
+- Profile loading now merges stored settings into current defaults so new presentation controls appear safely on older profiles.
+
+### Verified
+
+- Automated Love2D runtime suite passed, including combat-feedback atlas/audio checks and zero/capped shake/flash assertions.
+- Settings, ordinary combat, final-boss combat, and dedicated staged-VFX captures passed and were visually inspected.
+- Open design questions remain unchanged.
+
+## 2026-08-02 — Illustrated world, textured UI, and layered audio
+
+### Added
+
+- Three illustrated arena plates, an occult-industrial workshop backdrop, and a repeatable hammered-iron UI texture.
+- Illustrated atlases for all ten Focus chassis, five specialists, and three final bosses.
+- An eight-effect impact atlas for cast, hit, Ward, reaction, hazard, and Masterwork feedback, bringing the runtime total to sixteen additive effects.
+- Arena-aware synthesized music with bed, pulse, pressure, and boss layers, plus expanded cast, combat, economy, danger, progression, and result cues.
+- Separate Master, Music, and Sound Effects controls in the redesigned settings surface.
+
+### Changed
+
+- Combat now composes illustrated world plates, low-opacity arena ambience, animated overlapping material regions, tactical overlays, character cutouts, and additive impacts.
+- Title, setup, settings, Forge, results, Codex, and combat HUD surfaces now use textured panels, inset frames, rivets, accent rails, and beveled controls.
+- Focus art now appears in the Forge, Salvage Market, combat orbit, and HUD; specialists and bosses use travel-facing illustrated cutouts.
+- Audio routing now crossfades by menu, Forge, combat pressure, boss, pause/Insight, and result state.
+
+### Verified
+
+- Automated Love2D runtime suite passed.
+- Title, settings, setup, Forge, tooltip, combat, Glass Garden world, Drowned Archive boss, and 1920 × 1080 captures passed and were visually inspected.
+- Built-in image generation supplied the new source plates and atlases; chroma-key character sheets were converted with the documented helper and retained for provenance.
+
+## 2026-08-02 — Forge visual grammar and directional facing
+
+### Added
+
+- Distinct procedural symbols for every current Rune mechanic, with class-colored frames, F/E/V/L/U badges, and visible rank pips.
+- Forge class filters, legal-next-socket highlighting, trigger-payload brackets, compact formula recipes, and a live result preview before placement.
+- Compact DMG, CAST, MANA, and HEAT cards for both installed and previewed formulas.
+- Automated coverage for travel-direction facing, gap rejection, and valid socket-placement compilation.
+
+### Changed
+
+- Forge and Salvage Market help now favors short effect, fit, cost, and outcome lines over generalized prose.
+- Player and routine-enemy cutouts now flip from actual horizontal travel and keep their last facing while idle or moving vertically.
+- Rune shop offers now use the same visual vocabulary as the Rune satchel.
+
+### Fixed
+
+- Prevented installing into a later socket before prior sockets, which could create a non-iterable gap in the formula table.
+- Scoped socket controls by Focus row so acquiring a newer Focus no longer blocks editing an earlier Focus.
+- Replaced unsupported arrow glyphs in runtime copy with the supported `>` formula separator.
+
+### Verified
+
+- Automated Love2D runtime suite passed.
+- Combat, Forge, and selected-Rune placement-preview captures passed and were visually inspected.
+
+## 2026-08-01 — Native-resolution and contextual UI pass
+
+### Fixed
+
+- Removed final-frame nearest-neighbor upscaling of the fixed 1280 × 720 canvas, which pixelated the complete UI in larger windows.
+- Corrected misleading Vitality help that referred to unimplemented evasion and stated the Armor/Ward damage order incorrectly.
+- Corrected Forge lock help to match its current-visit lifetime and Test Chamber cadence displays to include reset, repeat, Haste, and Stability modifiers.
+
+### Changed
+
+- Rendering now draws virtual-layout content directly to a high-DPI-aware native framebuffer with smooth lines, linear image filtering, and glyph density derived from both layout and system DPI scale.
+- Salvage Market cards expose Rune cast costs, Focus capacities, and Principle purpose before hover.
+- Market hover help now states exact draw-weight factors, rarity, price, lock/reroll behavior, purchase destination, socket fit, and post-purchase Aether.
+- Setup, Insight, combat HUD, Focus, Rune, Codex, and settings help now describes implemented numerical behavior instead of relying on general labels.
+- Weaver cards, arena selectors, Focus chassis help, and known Masterwork records now distinguish current executable behavior from authored target rules that remain unwired.
+- Contract help now states that selection is stored but completion/reward evaluation is not implemented, and boss HUD help reports the shared prototype kit instead of authored boss flavor as if it were executable.
+- Removed nonfunctional screen-shake and UI-scale rows from the visible Settings menu.
+
+### Verified
+
+- Automated Love2D runtime suite passed.
+- Combat, Forge, setup, Rune-tooltip, and 1920 × 1080 rendering captures passed and were visually inspected.
+
+## 2026-08-01 — Static-sprite deformation art pass
+
+### Added
+
+- Original chunky cartoon replacement atlases for all eight Weavers and twelve routine enemies.
+- Simplified eight-effect atlas with bold geometric reads at game scale.
+- Bottom-anchored idle breathing, movement squash/stretch, directional lean, desynchronized enemy steps, and hit compression.
+- Versioned copies of the superseded painterly sources and runtime atlases under `game_assets/source/`.
+
+### Changed
+
+- Runtime sprites now use independent X/Y scaling around their bottom-center anchor.
+- Art direction now treats one static cutout plus code deformation as the default locomotion model.
+- Combat, setup, Forge, and tooltip verification captures were regenerated and inspected.
+
+## 2026-08-01 — Initial illustrated asset and tooltip pass
+
+### Added
+
+- Eight normalized playable-Weaver sprites and twelve normalized routine-enemy sprites.
+- Eight-effect additive atlas covering Needle, Ember, Frost, Storm, Acid, Brine, Overload, and Aether.
+- Safe atlas loader with fixed data maps and procedural shape fallbacks.
+- Resolution-aware tooltip queue with clamped, layered presentation.
+- Contextual explanations across setup, title actions, combat resources, Focus states, Forge formulas/economy, Codex entries, settings, and Insights.
+- Setup and tooltip rendering smoke modes plus inspected art preview sheets.
+
+### Changed
+
+- Weaver selection cards now use illustrated portraits and a compact information hierarchy.
+- Routine enemies, the player, projectiles, pickups, impact bursts, Overload, and Forge preview now use runtime art.
+- Mouse hover coordinates now respect virtual-canvas scaling.
+
 ## 2026-08-01 — Dedicated Obsidian vault
 
 - Moved the canonical `docs/`, mockup attachments, verification captures, status, decision log, and Obsidian configuration under `projectroot/obsidian`.

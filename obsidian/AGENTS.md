@@ -20,7 +20,7 @@ After changing code:
 Project constraints:
 
 - Love2D 11.5 is the runtime target.
-- Use primitive shapes, lines, gradients, and color only until sprite production is explicitly authorized.
+- Runtime sprite production is authorized as of 2026-08-01. Preserve procedural fallbacks, telegraph shapes, and the canonical accessibility color language when adding or replacing assets.
 - Keep content data-driven in `src/data.lua`.
 - Keep formula evaluation deterministic and bounded.
 - Keep enemy danger red-orange and player identity cool/teal by default.

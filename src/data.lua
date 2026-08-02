@@ -51,29 +51,29 @@ D.runeOrder = {
 }
 
 D.foci = {
-  surveyor = {name="Surveyor Lens", capacity=5, interval=0.72, reset=0.25, reservoir=80, charge=24, strainLimit=55, cooling=15, targeting="biased", quirk="+25% projectile reach", color=C.colors.teal},
-  coil = {name="Crucible Coil", capacity=6, interval=0.90, reset=0.35, reservoir=120, charge=20, strainLimit=62, cooling=11, targeting="material", quirk="+30% reaction strength", color=C.colors.cyan},
-  bell = {name="Pilgrim Bell", capacity=5, interval=1.10, reset=0.40, reservoir=95, charge=22, strainLimit=70, cooling=16, targeting="self", quirk="+25% area and force", color=C.colors.brassLight},
-  needle_engine = {name="Needle Engine", capacity=4, interval=0.28, reset=0.18, reservoir=55, charge=32, strainLimit=45, cooling=20, targeting="nearest", quirk="Fast cooling", color=C.colors.teal},
-  mortar_reliquary = {name="Mortar Reliquary", capacity=6, interval=1.25, reset=0.45, reservoir=130, charge=18, strainLimit=72, cooling=12, targeting="cluster", quirk="+35% payload area", color=C.colors.brassLight},
-  mirror = {name="Mirror Spindle", capacity=6, interval=0.85, reset=0.30, reservoir=90, charge=22, strainLimit=58, cooling=14, targeting="biased", quirk="Logic Runes cost less", color=C.colors.magenta},
-  shield = {name="Graven Shield", capacity=5, interval=1.0, reset=0.25, reservoir=110, charge=24, strainLimit=80, cooling=18, targeting="self", quirk="Ward actions +40%", color=C.colors.ward},
-  maw = {name="Maw Lantern", capacity=5, interval=0.95, reset=0.35, reservoir=90, charge=25, strainLimit=60, cooling=14, targeting="material", quirk="Utility radius +35%", color=C.colors.green},
-  orrery = {name="Volatile Orrery", capacity=7, interval=0.65, reset=0.25, reservoir=105, charge=19, strainLimit=38, cooling=8, targeting="cluster", quirk="Overload grants Power", color=C.colors.danger},
-  choir = {name="Rooted Choir", capacity=6, interval=1.20, reset=0.30, reservoir=135, charge=20, strainLimit=75, cooling=13, targeting="cluster", quirk="Familiars last longer", color=C.colors.resin},
+  surveyor = {name="Surveyor Lens", capacity=5, interval=0.72, reset=0.25, reservoir=80, charge=24, strainLimit=55, cooling=15, targeting="biased", quirk="+25% projectile reach", runtimeRule="No additional coded passive; its bias targeting and listed resources are fully active.", color=C.colors.teal},
+  coil = {name="Crucible Coil", capacity=6, interval=0.90, reset=0.35, reservoir=120, charge=20, strainLimit=62, cooling=11, targeting="material", quirk="+30% reaction strength", runtimeRule="Compiled reaction power is multiplied by 1.30.", color=C.colors.cyan},
+  bell = {name="Pilgrim Bell", capacity=5, interval=1.10, reset=0.40, reservoir=95, charge=22, strainLimit=70, cooling=16, targeting="self", quirk="+25% area and force", runtimeRule="Compiled area is multiplied by 1.25; Force has no separate chassis multiplier yet.", color=C.colors.brassLight},
+  needle_engine = {name="Needle Engine", capacity=4, interval=0.28, reset=0.18, reservoir=55, charge=32, strainLimit=45, cooling=20, targeting="nearest", quirk="Fast cooling", runtimeRule="Cools 20 Strain/sec, the highest base cooling among current Foci.", color=C.colors.teal},
+  mortar_reliquary = {name="Mortar Reliquary", capacity=6, interval=1.25, reset=0.45, reservoir=130, charge=18, strainLimit=72, cooling=12, targeting="cluster", quirk="+35% payload area", runtimeRule="Compiled area is multiplied by 1.25 for the whole formula; payload-only +35% is not wired yet.", color=C.colors.brassLight},
+  mirror = {name="Mirror Spindle", capacity=6, interval=0.85, reset=0.30, reservoir=90, charge=22, strainLimit=58, cooling=14, targeting="biased", quirk="Logic Runes cost less", runtimeRule="No coded Logic-cost discount yet; the listed mana and Strain values apply unchanged.", color=C.colors.magenta},
+  shield = {name="Graven Shield", capacity=5, interval=1.0, reset=0.25, reservoir=110, charge=24, strainLimit=80, cooling=18, targeting="self", quirk="Ward actions +40%", runtimeRule="When this Focus Overloads, it restores 22 Ward; a general +40% Ward modifier is not wired yet.", color=C.colors.ward},
+  maw = {name="Maw Lantern", capacity=5, interval=0.95, reset=0.35, reservoir=90, charge=25, strainLimit=60, cooling=14, targeting="material", quirk="Utility radius +35%", runtimeRule="No coded Utility-radius modifier yet; material targeting and listed resources are active.", color=C.colors.green},
+  orrery = {name="Volatile Orrery", capacity=7, interval=0.65, reset=0.25, reservoir=105, charge=19, strainLimit=38, cooling=8, targeting="cluster", quirk="Overload grants Power", runtimeRule="When this Focus Overloads, it deposits a player-owned fire field; a Power bonus is not wired yet.", color=C.colors.danger},
+  choir = {name="Rooted Choir", capacity=6, interval=1.20, reset=0.30, reservoir=135, charge=20, strainLimit=75, cooling=13, targeting="cluster", quirk="Familiars last longer", runtimeRule="No coded Familiar-duration modifier yet; cluster targeting and listed resources are active.", color=C.colors.resin},
 }
 
 D.focusOrder = {"surveyor","coil","bell","needle_engine","mortar_reliquary","mirror","shield","maw","orrery","choir"}
 
 D.weavers = {
-  mara = {name="Mara", title="Field Apprentice", focus="surveyor", runes={"seek","needle"}, color=C.colors.teal, desc="Flexible learner. First three acquired Foci gain a socket.", mods={power=-0.12}},
-  ivo = {name="Ivo", title="Bellwright", focus="bell", runes={"pulse","repel"}, color=C.colors.brassLight, desc="Pulse area grows with Ward; empty Ward slows casting.", mods={ward=20}},
-  sen = {name="Sen", title="Brine Conductor", focus="coil", runes={"needle","brine"}, color=C.colors.cyan, desc="Wet chains jump once more, but fire is weaker.", mods={alchemy=0.25}},
-  orra = {name="Orra", title="Cinderskin", focus="needle_engine", runes={"split","ember","needle"}, color=C.colors.fire, desc="Immune to owned burning ground; water slows movement.", mods={fireImmune=true}},
-  pell = {name="Pell", title="Salvage Clerk", focus="mirror", runes={"repeat_cast","needle"}, color=C.colors.magenta, desc="Locked cards mature into discounts; gains less XP.", mods={xp=-0.20}},
-  vey = {name="Vey", title="Glass Saint", focus="shield", runes={"ward","pulse"}, color=C.colors.ward, desc="Ward grants Precision and Force; Vitality is capped.", mods={maxHp=65, ward=45}},
-  kest = {name="Kest", title="Hazardist", focus="orrery", runes={"ember","mortar"}, color=C.colors.danger, desc="Overload pays Aether and Power; owned reactions hurt more.", mods={reactionDamage=0.45}},
-  nera = {name="Nera", title="Rime Cartographer", focus="mortar_reliquary", runes={"frost","mortar"}, color=C.colors.ice, desc="Ice lasts longer and field state is easier to read; moves slower.", mods={speed=-0.08}},
+  mara = {name="Mara", title="Field Apprentice", focus="surveyor", runes={"seek","needle"}, color=C.colors.teal, desc="Flexible learner. First three acquired Foci gain a socket.", runtimeDesc="−12% compiled formula damage; starts with three open Surveyor Lens sockets.", mods={power=-0.12}},
+  ivo = {name="Ivo", title="Bellwright", focus="bell", runes={"pulse","repel"}, color=C.colors.brassLight, desc="Pulse area grows with Ward; empty Ward slows casting.", runtimeDesc="+20 maximum Ward for 40 total; no Ward-linked cadence rule is wired yet.", mods={ward=20}},
+  sen = {name="Sen", title="Brine Conductor", focus="coil", runes={"needle","brine"}, color=C.colors.cyan, desc="Wet chains jump once more, but fire is weaker.", runtimeDesc="Starts with Crucible Coil and Needle > Brine; no extra Weaver passive is wired yet.", mods={alchemy=0.25}},
+  orra = {name="Orra", title="Cinderskin", focus="needle_engine", runes={"split","ember","needle"}, color=C.colors.fire, desc="Immune to owned burning ground; water slows movement.", runtimeDesc="Player-owned burning fields deal no damage; water or brine reduces movement speed by 20%.", mods={fireImmune=true}},
+  pell = {name="Pell", title="Salvage Clerk", focus="mirror", runes={"repeat_cast","needle"}, color=C.colors.magenta, desc="Locked cards mature into discounts; gains less XP.", runtimeDesc="Aether pickups grant 20% less Insight XP; Market locks use the standard rules and prices.", mods={xp=-0.20}},
+  vey = {name="Vey", title="Glass Saint", focus="shield", runes={"ward","pulse"}, color=C.colors.ward, desc="Ward grants Precision and Force; Vitality is capped.", runtimeDesc="Starts with 65 Vitality and 65 Ward; no Ward-linked Precision or Force bonus is wired yet.", mods={maxHp=65, ward=45}},
+  kest = {name="Kest", title="Hazardist", focus="orrery", runes={"ember","mortar"}, color=C.colors.danger, desc="Overload pays Aether and Power; owned reactions hurt more.", runtimeDesc="Each Focus Overload adds 4 Forge Aether; player-owned reactions deal 45% of their field damage to Kest.", mods={reactionDamage=0.45}},
+  nera = {name="Nera", title="Rime Cartographer", focus="mortar_reliquary", runes={"frost","mortar"}, color=C.colors.ice, desc="Ice lasts longer and field state is easier to read; moves slower.", runtimeDesc="Base movement speed is reduced by 8%; no extra ice-duration modifier is wired yet.", mods={speed=-0.08}},
 }
 
 D.weaverOrder = {"mara","ivo","sen","orra","pell","vey","kest","nera"}
@@ -96,9 +96,9 @@ D.masterworks = {
 }
 
 D.arenas = {
-  foundry={name="Crucible Foundry", material="oil", boss="kilnheart", colors={{0.08,0.075,0.07,1},{0.20,0.13,0.07,1}}, desc="Oil, metal dust, fire, and pressure vents."},
-  archive={name="Drowned Archive", material="water", boss="tidemaw", colors={{0.04,0.09,0.12,1},{0.05,0.22,0.25,1}}, desc="Water, brine, steam, and frozen causeways."},
-  garden={name="Glass Garden", material="resin", boss="choir", colors={{0.08,0.05,0.10,1},{0.25,0.06,0.20,1}}, desc="Resin, acid, frost, and brittle glass."},
+  foundry={name="Crucible Foundry", material="oil", boss="kilnheart", colors={{0.08,0.075,0.07,1},{0.20,0.13,0.07,1}}, desc="Oil, metal dust, fire, and pressure vents.", runtimeDesc="12 alternating oil/metal deposits · Kilnheart boss"},
+  archive={name="Drowned Archive", material="water", boss="tidemaw", colors={{0.04,0.09,0.12,1},{0.05,0.22,0.25,1}}, desc="Water, brine, steam, and frozen causeways.", runtimeDesc="14 water/brine deposits · Tidemaw boss"},
+  garden={name="Glass Garden", material="resin", boss="choir", colors={{0.08,0.05,0.10,1},{0.25,0.06,0.20,1}}, desc="Resin, acid, frost, and brittle glass.", runtimeDesc="13 resin/acid deposits · Glass Choir boss"},
 }
 
 D.arenaOrder = {"foundry","archive","garden"}
@@ -141,4 +141,3 @@ D.contracts = {
 }
 
 return D
-

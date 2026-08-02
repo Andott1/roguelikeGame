@@ -13,8 +13,8 @@ local Game = require("src.game")
 local game
 
 function love.load(args)
-  love.graphics.setDefaultFilter("nearest", "nearest")
-  love.graphics.setLineStyle("rough")
+  love.graphics.setDefaultFilter("linear", "linear", 8)
+  love.graphics.setLineStyle("smooth")
   love.math.setRandomSeed(os.time())
   game = Game.new(args or {})
 end
