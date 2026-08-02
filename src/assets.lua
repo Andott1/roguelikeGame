@@ -37,6 +37,8 @@ function Assets.new()
   self.effects=loadAtlas("game_assets/vfx/effects.png",4,2)
   self.impacts=loadAtlas("game_assets/vfx/impacts.png",4,2)
   self.combatFeedback=loadAtlas("game_assets/vfx/combat-feedback.png",4,2)
+  self.materialFields=loadAtlas("game_assets/vfx/material-fields.png",4,2)
+  self.fieldStatus=loadAtlas("game_assets/vfx/field-status.png",4,2)
   self.arenas={
     foundry=loadImage("game_assets/environment/crucible-foundry.png"),
     archive=loadImage("game_assets/environment/drowned-archive.png"),
@@ -51,8 +53,10 @@ function Assets.new()
   self.effectIndex={needle=1,ember=2,frost=3,storm=4,acid=5,brine=6,overload=7,aether=8}
   self.impactIndex={cast=1,impact=2,ward=3,steam=4,acid=5,force=6,danger=7,masterwork=8}
   self.combatFeedbackIndex={enemy_bolt=1,enemy_charge=2,boss_slam=3,boss_beam=4,focus_charge=5,hit_spark=6,elite_aura=7,boss_phase=8}
+  self.materialFieldIndex={water=1,brine=2,acid=3,oil=4,resin=4,fire=5,ice=6,steam=7,metal=8}
+  self.fieldStatusIndex={player=1,elite=2,wet=3,frozen=4,acid=5,hostile=6,warning=7,target=8}
   self.ready=self.weavers~=nil and self.enemies~=nil and self.effects~=nil
-  self.environmentReady=self.arenas.foundry~=nil and self.arenas.archive~=nil and self.arenas.garden~=nil and self.menuBackdrop~=nil and self.uiTexture~=nil and self.impacts~=nil and self.combatFeedback~=nil and self.foci~=nil and self.specialistsBosses~=nil
+  self.environmentReady=self.arenas.foundry~=nil and self.arenas.archive~=nil and self.arenas.garden~=nil and self.menuBackdrop~=nil and self.uiTexture~=nil and self.impacts~=nil and self.combatFeedback~=nil and self.materialFields~=nil and self.fieldStatus~=nil and self.foci~=nil and self.specialistsBosses~=nil
   return self
 end
 
@@ -154,6 +158,31 @@ function Assets:drawCombatEffect(id,x,y,size,rotation,alpha)
   love.graphics.setColor(1,1,1,alpha or 1)
   local scale=size/self.combatFeedback.cellHeight
   love.graphics.draw(self.combatFeedback.image,self.combatFeedback.quads[index],x,y,rotation or 0,scale,scale,self.combatFeedback.cellWidth/2,self.combatFeedback.cellHeight/2)
+  love.graphics.setBlendMode(previousMode,previousAlpha)
+  return true
+end
+
+function Assets:drawMaterial(id,x,y,size,rotation,alpha,tint)
+  local index=self.materialFieldIndex[id]
+  if not self.materialFields or not self.materialFields.quads[index] then return false end
+  local previousMode,previousAlpha=love.graphics.getBlendMode()
+  love.graphics.setBlendMode("add","alphamultiply")
+  local color=tint or {1,1,1,1}
+  love.graphics.setColor(color[1] or 1,color[2] or 1,color[3] or 1,alpha or 1)
+  local scale=size/self.materialFields.cellHeight
+  love.graphics.draw(self.materialFields.image,self.materialFields.quads[index],x,y,rotation or 0,scale,scale,self.materialFields.cellWidth/2,self.materialFields.cellHeight/2)
+  love.graphics.setBlendMode(previousMode,previousAlpha)
+  return true
+end
+
+function Assets:drawFieldStatus(id,x,y,size,rotation,alpha)
+  local index=self.fieldStatusIndex[id]
+  if not self.fieldStatus or not self.fieldStatus.quads[index] then return false end
+  local previousMode,previousAlpha=love.graphics.getBlendMode()
+  love.graphics.setBlendMode("add","alphamultiply")
+  love.graphics.setColor(1,1,1,alpha or 1)
+  local scale=size/self.fieldStatus.cellHeight
+  love.graphics.draw(self.fieldStatus.image,self.fieldStatus.quads[index],x,y,rotation or 0,scale,scale,self.fieldStatus.cellWidth/2,self.fieldStatus.cellHeight/2)
   love.graphics.setBlendMode(previousMode,previousAlpha)
   return true
 end

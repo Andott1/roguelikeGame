@@ -17,16 +17,16 @@ Runtime paths below are relative to the project root. This document lives in the
 | `conf.lua` | Love2D identity, window, and module configuration |
 | `main.lua` | Love2D callbacks, smooth presentation defaults, and error handling |
 | `src/game.lua` | State machine, native-resolution virtual-layout transform, density-aware fonts, setup, profile, run lifecycle, overlays, menus, Codex, settings, and tests |
-| `src/assets.lua` | Runtime atlas/background/UI-texture loading, fixed cell maps, independent-axis sprite deformation, Focus/specialist/boss/core-impact/combat-feedback drawing, and procedural fallback boundary |
+| `src/assets.lua` | Runtime atlas/background/UI-texture loading, fixed cell maps, independent-axis sprite deformation, Focus/specialist/boss/core-impact/combat/material/status drawing, and procedural fallback boundary |
 
 ## Systems
 
 | File | Responsibility |
 |---|---|
-| `src/combat.lua` | Surge simulation, player movement/travel-facing, director, Foci casting, enemy windups, projectiles, bosses, auras, telegraph shapes, hits, capped camera trauma/flashes, Aether, and fixed HUD |
-| `src/forge.lua` | Inter-wave shop, locks, rerolls, class-filtered inventory, ordered sockets, placement-result preview, formula recipes, undo/redo, Masterwork action |
-| `src/formula.lua` | Deterministic Rune parser/compiler, calculation, validation, Masterwork eligibility |
-| `src/materials.lua` | Coarse material grid, deposits, reactions, ownership, arming, hazard updates, animated type-specific surfaces, and enemy-region boundary contours |
+| `src/combat.lua` | Surge simulation, player movement/travel-facing, director, Foci casting, distance-bounded/eased projectiles, ordered Trigger execution, capped conduction/Chain, elemental statuses, bosses, auras, raster-first telegraphs, clustered Aether rendering, camera feedback, and fixed HUD |
+| `src/forge.lua` | Inter-wave shop, locks, rerolls, A/E/M/T/S inventory, ordered sockets, plain-language placement/execution preview, Focus role help, undo/redo, and Masterwork action |
+| `src/formula.lua` | Deterministic left-to-right Rune parser/compiler, main/triggered damage separation, same-hit conditions, Chain effect assignment, range calculation, explanation generation, validation, and Masterwork eligibility |
+| `src/materials.lua` | Coarse material grid, deposits, reactions, ownership, arming, hazard updates, painted type-specific decals, and sparse hostile/warning marks |
 | `src/save.lua` | Profile/run serialization through Love2D filesystem |
 | `src/audio.lua` | Arena-aware runtime-synthesized bed/pulse/pressure/boss music, state crossfades, prioritized cues, cooldown aggregation, and mix controls; no external audio files |
 | `src/ui.lua` | Textured panels/buttons/bars, repeatable skin quads, class-coded distinct Rune symbols, hover detection, and clamped top-layer tooltips |
@@ -44,11 +44,13 @@ Runtime paths below are relative to the project root. This document lives in the
 - `vfx/effects.png`: eight simplified black-background additive effects.
 - `vfx/impacts.png`: eight additive cast, impact, reaction, danger, and Masterwork effects.
 - `vfx/combat-feedback.png`: eight additive enemy attack, Focus charge, hit, elite aura, and boss feedback effects.
+- `vfx/material-fields.png`: eight additive Water, Brine, Acid, liquid-sheen, Fire, Ice, Steam, and Metal ground decals.
+- `vfx/field-status.png`: eight additive player, elite, Wet, Frozen, Acid, hostile-hazard, neutral-warning, and cast-target effects.
 - `environment/`: Crucible Foundry, Drowned Archive, and Glass Garden arena plates.
 - `ui/`: workshop backdrop and repeatable hammered-iron surface.
 - `source/`: current generated atlases plus versioned superseded painterly sources for provenance.
 
-See [[docs/ART_ASSET_PIPELINE]].
+See [[docs/ART_ASSET_PIPELINE]] and [[docs/FORMULA_LANGUAGE]].
 
 See [[docs/AUDIO_SYSTEM]] for music and cue routing.
 

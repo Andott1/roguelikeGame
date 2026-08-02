@@ -1,6 +1,6 @@
 # Cinderweave — Playable Love2D Project and Obsidian Vault
 
-This repository contains the playable illustrated Love2D implementation of **Cinderweave**. Original chunky cutouts cover the current Weavers, enemies, Foci, specialists, and bosses; illustrated arena plates, animated material surfaces, attack/impact/aura effects, capped camera feedback, textured UI, layered synthesized music, and procedural fallbacks complete the current presentation pass. Character motion is driven through runtime squash, stretch, bob, lean, and travel-facing. The dedicated Obsidian source-of-truth vault is stored in [`obsidian/`](<obsidian/00 - Cinderweave Home.md>).
+This repository contains the playable illustrated Love2D implementation of **Cinderweave**. Original chunky cutouts cover the current Weavers, enemies, Foci, specialists, and bosses; illustrated arena plates, painted material/status decals, bounded eased projectiles, attack/impact/aura effects, capped camera feedback, textured UI, layered synthesized music, and procedural fallbacks complete the current presentation pass. Character motion is driven through runtime squash, stretch, bob, lean, and travel-facing. The dedicated Obsidian source-of-truth vault is stored in [`obsidian/`](<obsidian/00 - Cinderweave Home.md>).
 
 ## Play
 
@@ -29,6 +29,7 @@ Open the `obsidian` directory—not the project root—as an Obsidian vault and 
 - [Research synthesis and source notes](obsidian/docs/RESEARCH_SYNTHESIS.md)
 - [Implementation matrix](obsidian/docs/IMPLEMENTATION_MATRIX.md)
 - [Codebase map](obsidian/docs/CODEBASE_MAP.md)
+- [Formula language and combat identities](obsidian/docs/FORMULA_LANGUAGE.md)
 - [Testing and verification](obsidian/docs/TESTING.md)
 - [Runtime art asset pipeline](obsidian/docs/ART_ASSET_PIPELINE.md)
 - [Runtime audio system](obsidian/docs/AUDIO_SYSTEM.md)
@@ -47,6 +48,6 @@ Open the `obsidian` directory—not the project root—as an Obsidian vault and 
 
 - Document version: 1.0 concept GDD
 - Research snapshot: 2026-08-01
-- Runtime milestone: combat-feedback and readable-spectacle playable systems prototype
+- Runtime milestone: bounded-combat and formula-clarity playable systems prototype
 - Intended use: gameplay iteration, design validation, production planning, and content expansion
 - Canonical source: the status and design documents inside `obsidian/`; mockup values and labels are illustrative

@@ -441,6 +441,8 @@ The UI’s **Hazard** value is not a random chance. It estimates what percentage
 
 - Runes have ranks I–IV.
 - Two identical Runes of the same rank fuse into the next rank at no currency cost.
+- During a run, a matching copy in the Satchel can be dragged onto an installed Rune to fuse that socket in place; the Formula order does not change.
+- A purchased copy only auto-fuses with a matching Satchel Rune. If its match is installed, the purchase goes to the Satchel and the Forge points to the compatible socket so the player chooses whether to merge it.
 - Fusing improves one primary parameter and, at ranks III and IV, may add a behavior breakpoint.
 - Rank does not increase socket cost.
 - A max-rank duplicate can be salvaged for 70% of its current shop value or converted to a research mark.
@@ -642,7 +644,7 @@ The player may:
 
 - Lock any number of offers for free.
 - Reroll unlocked slots.
-- Sell a run-owned Rune for 50% current base value.
+- Sell an uninstalled, run-owned Rune for 50% current base value; an installed Rune must be removed to the Satchel first.
 - Salvage an unwanted shop offer for a small one-time discount on the next reroll instead of buying it.
 
 ### 16.4 Anti-frustration rules

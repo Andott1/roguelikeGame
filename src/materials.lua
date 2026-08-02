@@ -5,6 +5,7 @@ local Materials = {}
 Materials.__index = Materials
 
 local types = {"water","oil","brine","acid","resin","metal","ice","steam","fire"}
+local neighborOffsets={{-1,0},{1,0},{0,-1},{0,1}}
 
 function Materials.new()
   return setmetatable({
@@ -190,79 +191,28 @@ function Materials:draw(opacity,assets)
       if amount > 0.04 then
         local color = C.colors[t] or C.colors.text
         local alpha=color[4]*U.clamp(amount,0.12,0.85)*opacity
-        love.graphics.setColor(color[1],color[2],color[3],alpha)
-        if t=="steam" then
-          if assets then assets:drawImpact("steam",cx+wobble*2,cy-3,s*(1.5+amount*0.8),wobble*0.08,alpha*0.45)
-          else love.graphics.circle("fill",cx,cy,s*(0.42+amount*0.25)) end
-        elseif t=="fire" then
-          love.graphics.setColor(0.18,0.035,0.01,alpha*0.68)
-          love.graphics.circle("fill",cx,cy,s*(0.70+amount*0.12))
-          for flame=1,3 do
-            local flicker=0.82+0.18*math.sin(phase*4.2+flame*2.1)
-            local fx=cx+(flame-2)*s*0.25+math.sin(phase*2+flame)*1.4
-            local base=cy+s*0.40
-            local height=s*(0.44+amount*0.34)*flicker*(flame==2 and 1 or 0.72)
-            love.graphics.setColor(1,0.20+flame*0.045,0.015,alpha*0.92)
-            love.graphics.polygon("fill",fx,base-height,fx+s*0.20,base,fx,base-s*0.12,fx-s*0.20,base)
-            love.graphics.setColor(1,0.72,0.12,alpha*0.88)
-            love.graphics.polygon("fill",fx,base-height*0.58,fx+s*0.10,base-s*0.03,fx-s*0.10,base-s*0.03)
-          end
-          if assets and (c.cx+c.cy)%3==0 then assets:drawEffect(assets.effectIndex.ember,cx,cy,s*(1.2+amount*0.45),phase*0.05,alpha*0.25) end
-        elseif t=="ice" then
-          love.graphics.polygon("fill",cx,cy-s*0.66,cx+s*0.62,cy,cx,cy+s*0.66,cx-s*0.62,cy)
-          love.graphics.setColor(1,1,1,alpha*0.42); love.graphics.line(cx,cy-s*0.52,cx,cy+s*0.48); love.graphics.line(cx-s*0.42,cy,cx+s*0.42,cy)
-        elseif t=="metal" then
-          love.graphics.rectangle("fill",x+1,y+1,s-2,s-2,4,4)
-          love.graphics.setColor(C.colors.brassLight[1],C.colors.brassLight[2],C.colors.brassLight[3],alpha*0.40)
-          love.graphics.line(x+4,y+s-4,x+s-4,y+4); love.graphics.circle("line",cx,cy,s*0.28)
-        elseif t=="acid" then
-          love.graphics.circle("fill",cx+wobble*1.2,cy,s*(0.70+amount*0.16))
-          love.graphics.setColor(0.12,0.24,0.015,alpha*0.55); love.graphics.circle("fill",cx-s*0.12,cy+s*0.08,s*(0.45+amount*0.08))
-          if (c.cx+c.cy)%3==0 then
-            local bubble=0.12+0.07*(0.5+0.5*math.sin(phase*3.6))
-            love.graphics.setColor(0.78,1,0.25,alpha*0.72)
-            love.graphics.circle("line",cx-s*0.20,cy-s*0.16,s*bubble)
-            love.graphics.circle("line",cx+s*0.23,cy+s*0.05,s*(bubble*0.65))
-            love.graphics.circle("fill",cx+s*0.18,cy-s*0.26-wobble,s*0.055)
-          end
-        elseif t=="water" or t=="brine" then
-          love.graphics.circle("fill",cx+wobble,cy,s*(0.70+amount*0.16))
-          love.graphics.setColor(t=="brine" and 0.34 or 0.38,t=="brine" and 1 or 0.78,1,alpha*0.36)
-          love.graphics.arc("line","open",cx+wobble,cy,s*(0.42+amount*0.08),0.20+wobble*0.12,2.85+wobble*0.12)
-          if (c.cx+c.cy)%3==0 then
-            love.graphics.arc("line","open",cx-s*0.12,cy+s*0.12,s*0.25,3.25-wobble*0.08,5.85-wobble*0.08)
-            love.graphics.setColor(0.75,0.98,1,alpha*0.48); love.graphics.ellipse("fill",cx-s*0.22,cy-s*0.26,s*0.18,s*0.055)
-          end
-        elseif t=="oil" or t=="resin" then
-          love.graphics.circle("fill",cx+wobble*0.7,cy,s*(0.70+amount*0.16))
-          if (c.cx+c.cy)%4==0 then love.graphics.setColor(1,0.72,0.36,alpha*0.22); love.graphics.ellipse("fill",cx-s*0.17,cy-s*0.18,s*0.20,s*0.09) end
-        else
-          love.graphics.circle("fill",cx,cy,s*(0.5+amount*0.15))
+        love.graphics.setColor(color[1],color[2],color[3],alpha*0.12)
+        love.graphics.rectangle("fill",x,y,s,s)
+        local neighborCount=0
+        for _,offset in ipairs(neighborOffsets) do
+          local neighbor=self.cells[self:index(c.cx+offset[1],c.cy+offset[2])]
+          if neighbor and neighbor[t]>0.04 then neighborCount=neighborCount+1 end
+        end
+        if neighborCount==0 or (c.cx+c.cy)%2==0 then
+          local tint=nil
+          if t=="oil" then tint={0.82,0.56,0.25,1} elseif t=="resin" then tint={1.00,0.34,0.76,1} end
+          local drawn=assets and assets:drawMaterial(t,cx+wobble*0.7,cy,s*(2.05+amount*0.95),phase*0.045,alpha*(t=="steam" and 0.48 or 0.72),tint)
+          if not drawn then love.graphics.setColor(color[1],color[2],color[3],alpha); love.graphics.circle("fill",cx,cy,s*(0.44+amount*0.18)) end
         end
       end
     end
     if c.owner=="enemy" and strongest>0.08 then
-      local function enemyNeighbor(dx,dy)
-        local neighbor=self.cells[self:index(c.cx+dx,c.cy+dy)]
-        if not neighbor or neighbor.owner~="enemy" then return false end
-        for _,material in ipairs(types) do if neighbor[material]>0.08 then return true end end
-        return false
-      end
-      local rim=0.52+0.20*math.abs(math.sin(phase*3.3))
-      love.graphics.setColor(C.colors.danger[1],C.colors.danger[2],C.colors.danger[3],rim)
-      love.graphics.setLineWidth(2)
-      if not enemyNeighbor(-1,0) then love.graphics.line(x+1,y+4,x+1,y+s-4) end
-      if not enemyNeighbor(1,0) then love.graphics.line(x+s-1,y+4,x+s-1,y+s-4) end
-      if not enemyNeighbor(0,-1) then love.graphics.line(x+4,y+1,x+s-4,y+1) end
-      if not enemyNeighbor(0,1) then love.graphics.line(x+4,y+s-1,x+s-4,y+s-1) end
+      if assets and (c.cx+c.cy)%3==0 then assets:drawFieldStatus("hostile",cx,cy,s*2.0,phase*0.025,0.16+0.08*math.abs(math.sin(phase*3.3))) end
     end
     if (c.fire > 0.12 or c.acid > 0.20) and self.time < c.armedAt and (c.cx+c.cy)%2==0 then
       local blink=0.55+0.35*math.abs(math.sin(self.time*11+index))
-      love.graphics.setColor(C.colors.danger[1],C.colors.danger[2],C.colors.danger[3],blink)
-      love.graphics.setLineWidth(2)
-      love.graphics.polygon("line",cx,cy-s*0.62,cx+s*0.62,cy,cx,cy+s*0.62,cx-s*0.62,cy)
-      local remaining=U.clamp((c.armedAt-self.time)/(C.reactionArmTime*self.armMultiplier),0,1)
-      love.graphics.arc("line","open",cx,cy,s*(0.76+remaining*0.18),-math.pi/2,-math.pi/2+math.pi*2*(1-remaining))
+      local drawn=assets and assets:drawFieldStatus("warning",cx,cy,s*2.25,-phase*0.035,blink*0.72)
+      if not drawn then love.graphics.setColor(C.colors.danger[1],C.colors.danger[2],C.colors.danger[3],blink); love.graphics.circle("line",cx,cy,s*0.68) end
     end
   end
 end

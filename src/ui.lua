@@ -11,7 +11,8 @@ local runeClassColors = {
   utility=C.colors.green,
 }
 
-local runeClassCodes = {form="F",element="E",vector="V",logic="L",utility="U"}
+-- Internal class names stay stable for saves; these are the player-facing jobs.
+local runeClassCodes = {form="A",element="E",vector="M",logic="T",utility="S"}
 
 UI.pointerX,UI.pointerY=0,0
 UI.pendingTooltip=nil

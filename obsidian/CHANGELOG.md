@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-08-02 — Installed Rune fusion and Satchel sales
+
+### Added
+
+- Drag-and-drop Rune placement in the Forge, including an explicit green rank-up target when the Satchel Rune and installed Rune have the same identity and rank.
+- A selected-Rune Sell action that returns 50% of the Rune's current base value, scaled by rank; installed Runes must be removed to the Satchel before sale.
+- Market guidance that identifies an installed matching socket after purchase instead of implying that equipped Runes auto-fuse.
+
+### Changed
+
+- Click-to-place remains available alongside dragging, and both input paths share the same install, swap, merge, preview, tooltip, and Formula recompilation rules.
+- Forge undo/redo snapshots now include the Aether bank, offers, Principles, and Seals so economy edits restore coherently.
+
+### Verified
+
+- Automated Love2D checks passed drag-to-merge, exact sale credit, sale undo, and all prior gameplay coverage.
+- The updated Forge capture was regenerated and visually inspected at 1280 × 720.
+- Open design questions remain unchanged.
+
+## 2026-08-02 — Bounded projectiles, elemental parity, and Formula clarity
+
+### Added
+
+- Explicit distance budgets and eased launch/cruise/falloff motion for player and enemy projectiles, small curved trajectories, Mortar visual arcs, a 720 player-projectile cap, and a 150 enemy-projectile cap.
+- Painted material-field and field/status atlases covering nine ground materials through eight cells, player/elite sigils, Wet/Frozen/Acid marks, hostile hazards, neutral warnings, and cast targets.
+- Ember burn, Acid damage-over-time, Brine same-hit Wet setup, Force frozen-target bonus, and capped non-recursive Storm conduction.
+- Counted spatial Aether rendering above 40 pickups and a lower ordinary active-enemy pressure curve.
+- [[docs/FORMULA_LANGUAGE|Formula language and combat identities]] as the canonical runtime-rule note.
+
+### Changed
+
+- Formula compilation separates the main cast from triggered damage and executes Attack, Effect, condition, Trigger, Chain, and post-Chain Effect in visible left-to-right order.
+- `If Wet` after an Attack is an implicit `On Hit` Trigger, so `Pulse > Brine > If Wet: Storm > Chain` works as written.
+- The Forge now uses Attack/Effect/Modifier/Trigger/Support (`A/E/M/T/S`) terms, exact execution sentences, maximum range, concrete Market copy, and short Focus roles/passives/pairings.
+- All ten listed Focus passives are data-driven and active, including Graven Shield Ward +40% and Pilgrim Bell area/push +25%.
+- Repeated material circles, per-cell hostile brackets, polygon hazard diamonds, the player ring, and generic elite/status rings are replaced by authored raster-first effects with thin danger boundaries retained as a secondary accessibility cue.
+
+### Verified
+
+- Automated Love2D suite passed exact compile and runtime execution checks for both playtest Formula examples, non-Storm damage floors, launch acceleration, range expiry, projectile caps, and bounded Storm conduction.
+- Combat, Forge, Graven Shield tooltip, and staged VFX captures were regenerated and visually inspected.
+- Built-in image generation supplied both new atlases; exact prompts and source/runtime/preview paths are recorded in [[docs/ART_ASSET_PIPELINE]].
+- Open design questions remain unchanged.
+
 ## 2026-08-02 — Combat feedback, material effects, and camera polish
 
 ### Added

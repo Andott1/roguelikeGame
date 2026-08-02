@@ -13,19 +13,21 @@ local Forge = require("src.forge")
 local Game = {}
 Game.__index = Game
 
+local runeJobs={form="ATTACK",element="EFFECT",vector="MODIFIER",logic="TRIGGER",utility="SUPPORT"}
+
 local function hasArg(args, wanted)
   for _,v in ipairs(args or {}) do if v==wanted then return true end end
   return false
 end
 
 local insightStats = {
-  {id="power",name="Power",amount=0.10,short="All compiled formula damage +10%."},
+  {id="power",name="Power",amount=0.10,short="All Focus damage +10%."},
   {id="haste",name="Haste",amount=0.10,short="Focus cooldowns resolve 10% faster."},
   {id="area",name="Area",amount=0.10,short="Pulse radius, blast radius, and beam width +10%."},
-  {id="reach",name="Reach",amount=0.10,short="Beam length and reach-scaled actions +10%."},
+  {id="reach",name="Reach",amount=0.10,short="Projectile maximum range and Beam length +10%."},
   {id="armor",name="Armor",amount=10,short="Add 10 Armor to reduce incoming Vitality damage."},
   {id="magnet",name="Magnet",amount=0.10,short="Aether attraction radius +10%."},
-  {id="stability",name="Stability",amount=0.10,short="Strain cooling and Overload threshold +10%."},
+  {id="stability",name="Stability",amount=0.10,short="Heat cooling and Max Heat +10%."},
   {id="speed",name="Speed",amount=0.10,short="Weaver movement speed +10%."},
 }
 
@@ -33,7 +35,7 @@ local reactionDetails = {
   burning_oil="Ember consumes part of an oil/resin cell, creates an armed burning field, and records Ember field proof. Player-owned fire waits for the configured reaction-arm delay before it can hurt the Weaver.",
   steam="Ember converts part of water or brine into translucent steam. Frost can then turn that steam into rime.",
   freeze="Frost consumes most water and part of brine in the struck cell, creates ice, slows movement over it, and records Frost field proof.",
-  conduction="Storm striking conductivity above 0.12 arcs through as many as four wet or conductive enemies within 190 world units and records Storm field proof.",
+  conduction="Storm striking conductivity above 0.12 arcs once through up to two wet or conductive enemies within 175 units. A short per-target lock prevents recursive Storm loops.",
   corrosion="Acid deposits a persistent damaging field, increases subsequent damage to affected enemies up to 45%, and records Acid field proof.",
   shatter="Force removes 85% of the ice in the struck cell and records an Ice Shatter reaction.",
   rime_cloud="Frost converts part of a steam cell into ice while reducing the remaining steam.",
@@ -64,6 +66,11 @@ function Game.new(args)
     self.smokeFile="smoke-combat.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_FORGE") == "1" then
     self:openTestChamber()
+    self.run.inventory[1].rank=1
+    self.run.foci[1].runes[1]={id=self.run.inventory[1].id,rank=1}
+    self.combat:refreshFoci()
+    self.forge.selectedFocus=1
+    self.forge.selectedRune=1
     self.smokeTimer=0
     self.smokeFile="smoke-forge.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_SETUP") == "1" then
@@ -125,8 +132,10 @@ function Game.new(args)
     self.smokeFile="smoke-vfx.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_TOOLTIP") == "1" then
     self:openTestChamber()
-    self.forge.selectedRune=7
-    love.mouse.setPosition(664,121)
+    self.run.foci[3]={id="shield",runes={{id="ward",rank=1},{id="pulse",rank=1}},mana=Data.foci.shield.reservoir,strain=0,cooldown=0}
+    self.combat:refreshFoci()
+    self.forge.selectedFocus=3
+    love.mouse.setPosition(330,235)
     self.smokeTimer=0
     self.smokeFile="smoke-tooltip.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_HIRES") == "1" then
@@ -249,11 +258,11 @@ function Game:makeLevelChoices()
   elseif stat.id=="magnet" then
     detail=string.format("Aether attraction radius %.0f > %.0f world units.",self.run.player.magnet*(1+current),self.run.player.magnet*(1+current+stat.amount))
   elseif stat.id=="stability" then
-    detail=string.format("Strain cooling and Overload-threshold multipliers %.0f%% > %.0f%% for every Focus.",(1+current)*100,(1+current+stat.amount)*100)
+    detail=string.format("Heat cooling and Max Heat multipliers %.0f%% > %.0f%% for every Focus.",(1+current)*100,(1+current+stat.amount)*100)
   elseif stat.id=="haste" then
-    detail=string.format("Focus cooldown divisor %.2f > %.2f. Each Focus still pays its complete mana and Strain cost per cast.",1+current,1+current+stat.amount)
+    detail=string.format("Cast-speed multiplier %.2f > %.2f. Each Focus still pays its full Mana and Heat cost per cast.",1+current,1+current+stat.amount)
   else
-    detail=string.format("Current %s multiplier %.0f%% > %.0f%% for every compatible compiled formula.",stat.name,(1+current)*100,(1+current+stat.amount)*100)
+    detail=string.format("Current %s multiplier %.0f%% > %.0f%% for every compatible Focus cast.",stat.name,(1+current)*100,(1+current+stat.amount)*100)
   end
   local runePool=U.copy(Data.runeOrder); U.shuffle(runePool)
   local runeId=runePool[1]; local rune=Data.runes[runeId]
@@ -267,13 +276,13 @@ function Game:makeLevelChoices()
   local upgradeChoice
   if upgrade then
     local installed=Data.runes[upgrade.id]
-    upgradeChoice={kind="upgrade",focusIndex=upgrade.focusIndex,slot=upgrade.slot,id=upgrade.id,fromRank=upgrade.rank,name="Polish "..installed.name,desc=string.format("Focus %d socket %d: Rank %s > %s.",upgrade.focusIndex,upgrade.slot,string.rep("I",upgrade.rank),string.rep("I",upgrade.rank+1)),detail=string.format("This exact installed Rune gains 34%% rank scaling: power %.0f > %.0f, mana %.0f > %.0f, and Strain %.0f > %.0f where that field applies.",ranked(installed.damage,upgrade.rank),ranked(installed.damage,upgrade.rank+1),ranked(installed.mana,upgrade.rank),ranked(installed.mana,upgrade.rank+1),ranked(installed.strain,upgrade.rank),ranked(installed.strain,upgrade.rank+1))}
+    upgradeChoice={kind="upgrade",focusIndex=upgrade.focusIndex,slot=upgrade.slot,id=upgrade.id,fromRank=upgrade.rank,name="Polish "..installed.name,desc=string.format("Focus %d socket %d: Rank %s > %s.",upgrade.focusIndex,upgrade.slot,string.rep("I",upgrade.rank),string.rep("I",upgrade.rank+1)),detail=string.format("This installed Rune gains 34%% rank scaling: Damage %.0f > %.0f, Mana %.0f > %.0f, and Heat %.0f > %.0f where that value applies.",ranked(installed.damage,upgrade.rank),ranked(installed.damage,upgrade.rank+1),ranked(installed.mana,upgrade.rank),ranked(installed.mana,upgrade.rank+1),ranked(installed.strain,upgrade.rank),ranked(installed.strain,upgrade.rank+1))}
   else
     upgradeChoice={kind="repair",name="Field Repair",desc="Restore 12 Vitality now.",detail=string.format("Vitality %.0f / %.0f > %.0f / %.0f. No installed Rune is below Rank IV, so this Insight becomes a repair.",self.run.player.hp,self.run.player.maxHp,math.min(self.run.player.maxHp,self.run.player.hp+12),self.run.player.maxHp)}
   end
   return {
     {kind="stat",id=stat.id,amount=stat.amount,name=stat.name,desc=stat.short,detail=detail},
-    {kind="rune",id=runeId,name=rune.name,desc="Gain Rank-I "..rune.class:upper().." Rune: "..rune.desc,detail=string.format("Sent to the Forge satchel after selection; it is not installed automatically. Rank I contributes %.0f power, %.0f mana, and %.0f Strain where those fields apply. Two equal-rank satchel copies fuse upward automatically.",ranked(rune.damage,1),ranked(rune.mana,1),ranked(rune.strain,1))},
+    {kind="rune",id=runeId,name=rune.name,desc="Gain Rank-I "..runeJobs[rune.class].." Rune: "..rune.desc,detail=string.format("Sent to the Forge satchel; it is not installed automatically. Rank I contributes %.0f Damage, %.0f Mana, and %.0f Heat where those values apply. Two equal-rank satchel copies fuse automatically.",ranked(rune.damage,1),ranked(rune.mana,1),ranked(rune.strain,1))},
     upgradeChoice,
   }
 end
@@ -386,7 +395,12 @@ function Game:mousepressed(x,y,button)
   end
 end
 
-function Game:mousereleased() end
+function Game:mousereleased(x,y,button)
+  if self.state=="forge" and self.forge then
+    x,y=self:toVirtual(x,y)
+    self.forge:mousereleased(x,y,button)
+  end
+end
 function Game:wheelmoved() end
 
 function Game:changeSetting(id)
@@ -475,7 +489,7 @@ function Game:drawTitle()
   UI.button("new",475,238,330,52,"NEW CRUCIBLE",true,self.buttons,C.colors.teal,{title="START A NEW RUN",body="Opens run setup. Choose one of eight Weaver starters, one of three material arenas, Temper 0–5, a stored but not-yet-evaluated Contract target, and a Rune Blueprint before Surge 1.",width=390})
   UI.button("continue",475,302,330,46,"CONTINUE AT FORGE",Save.loadRun()~=nil,self.buttons,C.colors.brassLight,{title="RESUME SAVED FORGE",body=Save.loadRun() and "Loads the last Forge-entry snapshot: Weaver, current Surge, Foci, installed formulas, satchel, Aether, Seals, shop offers, and locks." or "No Forge-entry snapshot exists. The game creates one automatically whenever combat enters the Forge.",width=380})
   UI.button("test",475,360,330,46,"FORMULA TEST CHAMBER",true,self.buttons,C.colors.magenta,{title="UNRESTRICTED BUILD LAB",body="Starts a non-progression Forge with 9,999 Aether, 9 Seals, all current Runes at Rank IV, six Foci, every Principle, and field proof. It cannot advance a run.",width=390})
-  UI.button("codex",475,418,330,46,"CODEX",true,self.buttons,C.colors.brass,{title="REACTION AND MASTERWORK RECORD",body="Shows the exact effects of reactions already observed on this profile, revealed Masterwork requirements, and the trigger/payload ordering rules used by the formula compiler.",width=380})
+  UI.button("codex",475,418,330,46,"CODEX",true,self.buttons,C.colors.brass,{title="REACTIONS, MASTERWORKS, AND FORMULAS",body="Shows proven reactions, revealed Masterwork requirements, and the left-to-right rules used by Formula sockets.",width=380})
   UI.button("settings",475,476,330,46,"ACCESSIBILITY & SETTINGS",true,self.buttons,C.colors.brass,{title="ACCESSIBILITY, FEEDBACK, AND AUDIO",body="Adjust effect opacity, screen shake, combat flashes, simulation speed, reaction warnings, enemy assists, and separate Master, Music, and Sound Effects levels.",width=400})
   UI.button("quit",475,534,330,46,"QUIT",true,self.buttons,C.colors.danger)
   UI.setColor(C.colors.muted); love.graphics.printf("Illustrated prototype · Love2D 11.5 · F1 for controls",0,660,C.virtualWidth,"center")
@@ -490,7 +504,7 @@ function Game:weaverContext(id)
   local speed=195*(1+(w.mods.speed or 0))
   local compiled=Formula.compile(w.runes,fd,{power=w.mods.power or 0,area=0,reach=0})
   local runeNames={}; for _,runeId in ipairs(w.runes) do runeNames[#runeNames+1]=Data.runes[runeId].name end
-  return string.format("STARTING BODY: %d Vitality · %d Ward · %.0f move speed.\nSTARTING FOCUS: %s · %d sockets · %s targeting.\nFOCUS RULE: %s\nSTARTING FORMULA: %s > %s\nCOMPILED OUTPUT: %s · base cadence %.2fs.\nIMPLEMENTED WEAVER RULE: %s",maxHp,maxWard,speed,fd.name,fd.capacity,fd.targeting,fd.runtimeRule or fd.quirk,table.concat(runeNames," > "),Formula.name(compiled),Formula.describe(compiled),fd.interval+fd.reset/compiled.repeatCount,w.runtimeDesc or w.desc)
+  return string.format("%d Vitality · %d Ward · %.0f movement speed\n%s · %s · %d sockets\n%s\nSTART: %s\nRESULT: %s\nEvery %.2fs · %s\nWEAVER: %s",maxHp,maxWard,speed,fd.name,fd.role,fd.capacity,fd.summary,table.concat(runeNames," > "),Formula.explain(compiled),fd.interval+fd.reset/compiled.repeatCount,Formula.describe(compiled),w.runtimeDesc or w.desc)
 end
 
 function Game:arenaContext(id)
@@ -595,10 +609,10 @@ function Game:drawCodex()
   local reactionNames={burning_oil="Oil + Ember > Burning field",steam="Water + Ember > Steam",freeze="Water + Frost > Ice",conduction="Wet/Metal + Storm > Arc",corrosion="Acid + Seam > Opening",shatter="Ice + Force > Shatter",rime_cloud="Steam + Frost > Rime"}
   for id,label in U.stablePairs(reactionNames) do local rowY=y; local known=self.profile.codex.reactions[id]; UI.setColor(known and C.colors.teal or C.colors.muted,known and 1 or 0.35);love.graphics.print((known and "◆ " or "◇ ")..label,52,y);UI.queueTooltip(44,rowY-5,360,30,known and label or "UNPROVEN REACTION",known and reactionDetails[id] or "This profile has not observed the interaction yet. Reproduce the visible material/element pairing in combat to record its exact effect here.",390);y=y+34 end
   UI.panel(445,70,390,570,"MASTERWORKS",true);y=108
-  for id,m in U.stablePairs(Data.masterworks) do local rowY=y; local known=self.profile.codex.masterworks[id]; local currentEffect="Current prototype: evolve multiplies that Focus's compiled damage by 1.45 and Strain by 0.82; later formula recompilation can remove those modifiers."; UI.setColor(known and C.colors.magenta or C.colors.muted,known and 1 or 0.35);love.graphics.print((known and "◆ " or "◇ ")..m.name,468,y);UI.setColor(C.colors.muted,0.7);love.graphics.printf(known and currentEffect or "Ingredients remain unproven.",488,y+20,320);UI.queueTooltip(460,rowY-5,360,66,known and m.name or "UNPROVEN MASTERWORK",known and (currentEffect.." Eligibility used "..m.form:upper().." IV, "..m.element:upper().." IV, "..Data.principles[m.principle].name..", matching field proof, and one Seal. Authored target: "..m.desc) or "Collect proof, a matching Principle, and a Seal to reveal this evolution.",420);y=y+72 end
-  UI.panel(860,70,390,570,"FORMULA GRAMMAR",true);UI.setColor(C.colors.text);love.graphics.printf("Prefix Runes modify the next Form. Logic triggers capture the visible payload after them. A Focus waits for the complete mana cost; it never silently skips a Rune. Strain deterministically causes the labeled Overload.",882,110,346,"left")
-  UI.setColor(C.colors.brassLight);love.graphics.printf("EXAMPLE\nSeek > Split > Needle > On Hit [Storm > Chain]",882,250,346,"left")
-  UI.setColor(C.colors.muted);love.graphics.printf("Core grammar is documented immediately. Reactions and Masterwork recipes become explicit after proof.",882,340,346,"left")
+  for id,m in U.stablePairs(Data.masterworks) do local rowY=y; local known=self.profile.codex.masterworks[id]; local currentEffect="Awakening gives that Focus +45% damage and -18% Heat."; UI.setColor(known and C.colors.magenta or C.colors.muted,known and 1 or 0.35);love.graphics.print((known and "◆ " or "◇ ")..m.name,468,y);UI.setColor(C.colors.muted,0.7);love.graphics.printf(known and currentEffect or "Ingredients remain unproven.",488,y+20,320);UI.queueTooltip(460,rowY-5,360,66,known and m.name or "UNPROVEN MASTERWORK",known and (currentEffect.." Requires Rank-IV "..m.form..", Rank-IV "..m.element..", "..Data.principles[m.principle].name..", matching field proof, and one Seal. "..m.desc) or "Collect proof, a matching Principle, and a Seal to reveal this evolution.",420);y=y+72 end
+  UI.panel(860,70,390,570,"HOW FORMULAS READ",true);UI.setColor(C.colors.text);love.graphics.printf("Read every socket from left to right.\n\nATTACK says what is cast.\nEFFECT is applied by that hit.\nMODIFIER changes the cast.\nTRIGGER starts a second effect.\nSUPPORT adds defense or field control.\n\nThe first Effect applies before a Trigger checks its target.",882,110,346,"left")
+  UI.setColor(C.colors.brassLight);love.graphics.printf("Pulse > Brine > If Wet: Storm > Chain",882,300,346,"left")
+  UI.setColor(C.colors.muted);love.graphics.printf("Pulse hits and makes targets Wet. Each wet target is struck by Storm, then the Storm effect jumps to three nearby targets.\n\nMana is the cast cost. Heat rises on each cast; reaching Max Heat causes the Focus's listed Overload.",882,342,346,"left")
   UI.button("codex_back",30,655,180,44,"BACK",true,self.buttons,C.colors.brass)
 end
 
@@ -640,7 +654,7 @@ function Game:drawHelp()
   love.graphics.setFont(self.fonts.medium);UI.setColor(C.colors.teal);love.graphics.print("COMBAT",220,115);love.graphics.setFont(self.fonts.normal)
   UI.setColor(C.colors.text);love.graphics.printf("WASD / LEFT STICK — move\nMOUSE / RIGHT STICK — optional targeting bias\nTAB / LEFT TRIGGER — inspect all Foci\nESC / START — pause\nF10 — skip current Surge (prototype verification shortcut)",220,160,380,"left")
   love.graphics.setFont(self.fonts.medium);UI.setColor(C.colors.magenta);love.graphics.print("FORGE",650,115);love.graphics.setFont(self.fonts.normal)
-  UI.setColor(C.colors.text);love.graphics.printf("Click a Rune, then a socket to install.\nRight-click a socket to remove.\nQ / E — selected Focus\n1–4 — buy shop card\nClick card L / X — lock / unlock\nR — reroll unlocked cards\nSpace / Enter — Ready\nCtrl+Z / Ctrl+Y — edit history",650,160,360,"left")
+  UI.setColor(C.colors.text);love.graphics.printf("Drag a Rune onto a socket to install.\nDrop it on an identical rank to merge.\nSelect a Satchel Rune to sell it.\nRight-click a socket to remove.\n1–4 — buy shop card\nR — reroll unlocked cards\nSpace / Enter — Ready\nCtrl+Z / Ctrl+Y — edit history",650,160,360,"left")
   UI.setColor(C.colors.brassLight);love.graphics.printf("FIELD ALCHEMY",220,360,380,"left");UI.setColor(C.colors.text);love.graphics.printf("Oil + Ember burns. Water + Frost freezes. Wet ground and metal conduct Storm. Acid marks routes. Force shatters ice. Player-owned reactions arm before causing reduced self-damage.",220,395,380,"left")
   UI.setColor(C.colors.brassLight);love.graphics.printf("READABILITY",650,360,360,"left");UI.setColor(C.colors.text);love.graphics.printf("Teal and cool colors identify your actions. Red-orange shapes are enemy danger. Hazard patterns remain visible when effects are reduced. Pause to adjust shake, flashes, music, and sound effects.",650,395,360,"left")
   UI.button("help_back",470,600,340,44,"RETURN",true,self.buttons,C.colors.teal)
@@ -666,15 +680,54 @@ function Game:runSelfTests()
   assert(countEntries(Data.contracts)==5,"Expected 5 prototype Contracts")
   assert(self.assets.ready,"Required character, enemy, or effect atlas failed to load")
   assert(#self.assets.weavers.quads==8 and #self.assets.enemies.quads==12 and #self.assets.effects.quads==8,"Asset atlas layout mismatch")
-  assert(self.assets.environmentReady and #self.assets.impacts.quads==8 and #self.assets.combatFeedback.quads==8 and #self.assets.foci.quads==10 and #self.assets.specialistsBosses.quads==8,"Environment, UI texture, Focus, specialist/boss, impact, or combat-feedback atlas failed to load")
+  assert(self.assets.environmentReady and #self.assets.impacts.quads==8 and #self.assets.combatFeedback.quads==8 and #self.assets.materialFields.quads==8 and #self.assets.fieldStatus.quads==8 and #self.assets.foci.quads==10 and #self.assets.specialistsBosses.quads==8,"Environment, UI texture, Focus, specialist/boss, material, status, impact, or combat-feedback atlas failed to load")
   assert(self.audio.sounds.cast and self.audio.sounds.charge and self.audio.sounds.enemy_attack and self.audio.sounds.boss_slam and self.audio.sounds.reaction and self.audio.sounds.pickup,"Expanded sound-effect bank failed to synthesize")
   local score=self.audio:ensureMusic("foundry"); assert(score and score.bed and score.pulse and score.pressure and score.boss,"Layered background score failed to synthesize")
   local f=Formula.compile({{id="seek",rank=1},{id="split",rank=1},{id="needle",rank=2},{id="on_hit",rank=1},{id="storm",rank=1},{id="chain",rank=1}},Data.foci.coil,{})
   assert(f.valid and f.form=="needle" and f.payload.element=="storm","Formula parser failed trigger payload")
-  local returning=Formula.compile({{id="returner",rank=1},{id="needle",rank=1}},Data.foci.spindle,{})
+  local chainedStorm=Formula.compile({"pulse","on_hit","storm","chain","storm"},Data.foci.coil,{})
+  assert(chainedStorm.valid and chainedStorm.trigger=="on_hit" and chainedStorm.payload.element=="storm" and chainedStorm.payload.chainElement=="storm" and math.floor(chainedStorm.payload.vectors.chain)==3,"Explicit On Hit + Storm + Chain + Storm order did not compile as shown")
+  local wetStorm=Formula.compile({"pulse","brine","if_wet","storm","chain"},Data.foci.coil,{})
+  assert(wetStorm.valid and wetStorm.element=="brine" and wetStorm.trigger=="on_hit" and wetStorm.payload.condition=="wet" and wetStorm.payload.element=="storm" and math.floor(wetStorm.payload.vectors.chain)==3,"Brine + If Wet + Storm + Chain order did not compile as shown")
+  assert(Formula.name(wetStorm)=="Pulse > Brine > If target is Wet: Storm > Chain","Formula summary does not mirror socket order")
+  for _,element in ipairs({"ember","frost","acid","brine","force"}) do
+    local elemental=Formula.compile({"needle",element},Data.foci.surveyor,{})
+    assert(elemental.valid and elemental.damage>=15,"Non-Storm element lacks a viable baseline: "..element)
+  end
+  local returning=Formula.compile({{id="returner",rank=1},{id="needle",rank=1}},Data.foci.mirror,{})
   assert(returning.valid and returning.vectors["return"],"Return vector failed compilation")
+  assert(not Formula.compile({"pulse","split"},Data.foci.bell,{}).valid,"Incompatible Split + Pulse formula was accepted")
+  assert(not Formula.compile({"pulse","chain"},Data.foci.bell,{}).valid,"Chain outside a triggered effect was accepted")
+  assert(Formula.compile({"orbit","needle"},Data.foci.surveyor,{}).valid,"Orbit + Needle compatibility failed")
   local m=Materials.new();m:deposit(100,100,"water",1,"player",0);local events=m:applyElement(100,100,"frost",1,"player",0);assert(#events>0 and events[1].id=="freeze","Material freeze reaction failed")
   self:newRun(true)
+  self.combat.enemies={}
+  local wetTarget=self.combat:spawnEnemy("guard",620,360,false); wetTarget.hp=1000; wetTarget.maxHp=1000
+  local chainTargets={}
+  for index=1,3 do local enemy=self.combat:spawnEnemy("guard",620+index*38,360,false); enemy.hp=1000; enemy.maxHp=1000; chainTargets[#chainTargets+1]=enemy end
+  self.combat:damageEnemy(wetTarget,wetStorm.damage,1,wetStorm.element,600,360,wetStorm)
+  local chainHits=0; for _,enemy in ipairs(chainTargets) do if enemy.hp<1000 then chainHits=chainHits+1 end end
+  assert(wetTarget.wet>0 and wetTarget.hp<1000-wetStorm.damage and chainHits==3,"Brine > If Wet > Storm > Chain did not execute in visible left-to-right order")
+  self.combat.enemies={}
+  self.combat:spawnProjectile(400,360,0,500,10,180,{form="needle"})
+  local bounded=self.combat.projectiles[1]
+  assert(bounded and bounded.maxRange==180 and bounded.travel==0,"Player projectile did not receive an explicit range budget")
+  self.combat:updateProjectiles(1/60); local launchSpeed=U.length(bounded.vx,bounded.vy)
+  for _=1,10 do self.combat:updateProjectiles(1/60) end
+  assert(self.combat.projectiles[1] and U.length(bounded.vx,bounded.vy)>launchSpeed*1.2,"Player projectile speed remained linear through launch")
+  for _=1,90 do self.combat:updateProjectiles(1/60) end
+  assert(#self.combat.projectiles==0,"Player projectile survived beyond its maximum travel range")
+  for _=1,C.maxEnemyProjectiles+30 do self.combat:spawnEnemyProjectile(200,200,600,200,150,5,"acid") end
+  assert(#self.combat.enemyProjectiles==C.maxEnemyProjectiles,"Enemy projectile cap was not enforced")
+  assert(self.combat.enemyProjectiles[1].maxRange<=460,"Enemy projectile exceeded its maximum travel range")
+  self.combat.enemyProjectiles={}
+  self.combat.enemies={}
+  for index=1,4 do local enemy=self.combat:spawnEnemy("ashling",500+index*24,360,false); enemy.hp=100; enemy.maxHp=100; enemy.wet=4 end
+  self.combat.materials:deposit(500,360,"water",1,"player",90)
+  self.combat:applyElement(500,360,"storm",1,1,30)
+  local conducted=0; for _,enemy in ipairs(self.combat.enemies) do if enemy.hp<100 then conducted=conducted+1 end end
+  assert(conducted<=2,"Storm conduction recursively amplified beyond its two-target cap")
+  self.combat.enemies={}
   local savedShake=self.profile.settings.shake
   self.profile.settings.shake=0; self.combat.shake=1
   local shakeX,shakeY=self.combat:cameraOffset(); assert(shakeX==0 and shakeY==0,"Zero screen-shake setting still moved the camera")
@@ -710,6 +763,27 @@ function Game:runSelfTests()
   self.forge.buttons={[olderSocketId]={x=0,y=0,w=20,h=20,enabled=true}}
   self.forge:mousepressed(10,10,1)
   assert(#selectedFocus.runes==runeCount+1 and #self.run.foci[2].runes==0,"Forge could not edit an older Focus after acquiring a newer Focus")
+  local mergeSlot=1; local installed=selectedFocus.runes[mergeSlot]; installed.rank=math.min(installed.rank or 1,3)
+  local rankBefore=installed.rank
+  for i=#self.run.inventory,1,-1 do local entry=self.run.inventory[i]; if entry.id==installed.id and entry.rank==rankBefore then table.remove(self.run.inventory,i) end end
+  self.run.bank=self.run.bank+10
+  local bankBeforeMergePurchase=self.run.bank
+  self.run.shopOffers[1]={kind="rune",id=installed.id,rank=rankBefore,rarity="common",price=1,locked=false}
+  self.forge:buy(1)
+  local dragIndex=nil; for i,entry in ipairs(self.run.inventory) do if entry.id==installed.id and entry.rank==rankBefore then dragIndex=i; break end end
+  assert(dragIndex and installed.rank==rankBefore and self.run.bank==bankBeforeMergePurchase-1,"Buying a match for an installed Rune did not send the copy to the Satchel for a manual merge")
+  local mergeSocketId=self.forge:socketButtonId(1,mergeSlot)
+  self.forge.selectedRune=dragIndex; self.forge.dragRune={index=dragIndex,startX=0,startY=0}
+  self.forge.buttons={[mergeSocketId]={x=0,y=0,w=20,h=20,enabled=true}}
+  self.forge:mousereleased(10,10,1)
+  assert(selectedFocus.runes[mergeSlot].rank==rankBefore+1 and not self.run.inventory[dragIndex],"Dragging an identical same-rank Satchel Rune did not merge the installed socket")
+  local inventoryBeforeSale=#self.run.inventory; local bankBeforeSale=self.run.bank
+  self.run.inventory[#self.run.inventory+1]={id="ember",rank=2}
+  local saleIndex=#self.run.inventory; local saleValue=self.forge:sellValue(self.run.inventory[saleIndex])
+  self.forge:sellRune(saleIndex)
+  assert(#self.run.inventory==inventoryBeforeSale and self.run.bank==bankBeforeSale+saleValue,"Selling a Satchel Rune did not remove it and credit the exact displayed Aether value")
+  local saleSnapshot=table.remove(self.forge.undo); self.forge:restore(saleSnapshot,self.forge.redo)
+  assert(#self.run.inventory==inventoryBeforeSale+1 and self.run.bank==bankBeforeSale,"Forge undo did not restore both the sold Rune and its Aether")
   self:startNextWave()
   assert(self.state=="combat" and self.run.wave==completedWave+1,"Forge did not transition into the next Surge")
   Save.clearRun()

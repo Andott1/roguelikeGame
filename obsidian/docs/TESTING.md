@@ -26,11 +26,16 @@ CINDERWEAVE_TEST_PASS
 The current harness verifies:
 
 - All documented prototype content counts and ordered registries resolve.
-- All current runtime art groups load with the expected 8 Weaver, 12 routine-enemy, 10 Focus, 5 specialist, 3 boss, 8 core-effect, 8 impact-effect, 8 combat-feedback-effect, 3 arena, 1 workshop, and 1 repeatable UI-surface counts.
+- All current runtime art groups load with the expected 8 Weaver, 12 routine-enemy, 10 Focus, 5 specialist, 3 boss, 8 core-effect, 8 impact-effect, 8 combat-feedback-effect, 8 material-decal, 8 field/status-effect, 3 arena, 1 workshop, and 1 repeatable UI-surface counts.
 - The eighteen-cue procedural SFX bank resolves charge/enemy/boss feedback, and all three arenas can synthesize their four music layers.
 - A zero Screen Shake value produces no camera displacement; maximum camera displacement stays within the four-pixel-at-1080p boss cap.
 - A zero Combat Flashes value rejects screen-flash requests while preserving attack telegraphs.
-- The trigger-payload formula parser compiles a representative nested formula.
+- Both playtest formulas compile in displayed order: `Pulse > On Hit: Storm > Chain > Storm` and `Pulse > Brine > If target is Wet: Storm > Chain`.
+- Runtime execution confirms Brine applies Wet before the condition check, the triggered Storm damages the original target, and explicit Chain damages exactly three new targets.
+- Formula summaries mirror socket order and each non-Storm Effect plus a Rank-I Needle meets the 15-damage baseline.
+- Player projectiles receive explicit range budgets, accelerate after launch, and expire after maximum travel; enemy projectiles remain within 460 range and the 150-projectile cap.
+- Implicit Storm conduction cannot recursively amplify beyond its two-target cap.
+- Incompatible `Pulse > Split` and main-cast `Pulse > Chain` formulas are rejected, while `Orbit > Needle` remains valid and executable.
 - The Return vector compiles under its runtime key.
 - A Water + Frost material reaction produces freeze evidence.
 - A new run survives a two-second runtime update smoke simulation.
@@ -39,6 +44,9 @@ The current harness verifies:
 - A completed Surge enters the Forge and the Forge advances into the next Surge.
 - The Forge rejects socket gaps and compiles a valid next-socket placement preview.
 - An earlier Focus remains independently editable after a newer Focus is acquired.
+- Buying a copy that matches an installed Rune sends it to the Satchel without changing the installed rank, preserving the player's manual merge choice.
+- Dragging a same-Rune, same-rank Satchel copy onto an installed socket upgrades that socket in place and consumes the dragged copy.
+- Selling a Satchel Rune credits its exact displayed 50%-base-value return, and Forge undo restores both the Rune and the prior bank.
 
 Latest result: **PASS — 2026-08-02**.
 
@@ -104,13 +112,13 @@ Latest results:
 
 - Title: **PASS — 2026-08-02**, screenshot inspected for the illustrated workshop backdrop, title hierarchy, textured primary actions, contrast, and unobstructed central composition.
 - Settings: **PASS — 2026-08-02**, screenshot inspected for the two-panel hierarchy, short labels, value legibility, Screen Shake/Combat Flashes, and distinct Master/Music/SFX controls.
-- Combat: **PASS — 2026-08-02**, screenshot inspected for the Foundry plate, illustrated Foci, routine charge/projectile feedback, damage edge response, material regions, pickups, stable HUD, and directional cutouts.
-- Forge: **PASS — 2026-08-02**, screenshot inspected for textured surfaces, illustrated Focus identities, distinct Rune symbols, class filters, ordered next-socket cue, payload grammar, compact recipes, six Focus rows, shop, and formula stat cards.
+- Combat: **PASS — 2026-08-02**, regenerated screenshot inspected for the Foundry plate, reduced ordinary pressure, illustrated Foci, bounded projectile presentation, painted player marker, material regions, stable HUD, and directional cutouts.
+- Forge: **PASS — 2026-08-02**, regenerated screenshot inspected for textured surfaces, illustrated Focus identities, A/E/M/T/S filters, ordered next-socket cue, plain formula sentence with exact range, compact recipes, six Focus rows, concrete Market cards, and formula stat cards.
 - Setup: **PASS — 2026-08-02**, screenshot inspected for all eight replacement Weaver portraits, selected-card breathing pose, textured cards, implemented-rule copy, exact arena-seed summaries, parameter controls, and copy collisions.
-- Tooltip: **PASS — 2026-08-02**, screenshot inspected for selected-Rune compatibility, legal socket targeting, live placement result, compact title/body hierarchy, clamping, contrast, and overlay order.
+- Tooltip: **PASS — 2026-08-02**, regenerated Graven Shield screenshot inspected for role, exact Ward passive, best pairings, self targeting, current cast result, range, cadence, socket count, Max Mana/Heat, Overload effect, clamping, and contrast.
 - Alternate world: **PASS — 2026-08-02**, screenshot inspected for the Glass Garden plate, distinct crystal/perimeter identity, readable overlapping material clusters, and preserved tactical center.
 - Boss: **PASS — 2026-08-02**, screenshot inspected for the Drowned Archive plate, readable Tidemaw scale, charge trails, enemy bolts, phase aura, striped cone, material ownership edges, boss bar, and HUD clearance.
-- Combat feedback: **PASS — 2026-08-02**, staged Foundry screenshot inspected simultaneously for burning tiles, bubbling acid, rippling water/brine, ownership contours, charge windups, enemy bolt, hit spark, elite aura, boss aura, toothed slam, beam edges, and cone stripes.
+- Combat feedback: **PASS — 2026-08-02**, regenerated staged Foundry screenshot inspected for painted burning/acid/water/brine fields, authored hostile warnings, player/elite sigils, charge windups, enemy bolt, hit spark, boss aura, raster-first slam/beam/cone warnings, and thin secondary danger boundaries.
 - Native 1920 × 1080: **PASS — 2026-08-02**, screenshot inspected at original resolution for smooth glyph contours, textured frames, portrait filtering, preserved aspect ratio, and the absence of enlarged 1280 × 720 final-frame pixels. High-DPI window mode is enabled and font density incorporates the runtime DPI factor.
 
 Evidence:
@@ -131,24 +139,25 @@ Evidence:
 Latest result: **PASS — 2026-08-02**.
 
 - All local Markdown links resolve.
-- All 41 Obsidian wikilink references resolve.
+- All 48 Obsidian wikilink references resolve.
 - The project root contains no `.obsidian`, `docs`, or `assets` vault directories; all three resolve beneath `obsidian/`.
 - Every JSON file in `obsidian/.obsidian` parses successfully.
 - Sprite/image loading is centralized in `src/assets.lua`; invalid or missing atlases retain procedural fallbacks.
-- Weaver/enemy atlases remain RGBA at 1,024 × 512 and 1,024 × 768. Focus and specialist/boss sheets are RGBA with transparent corners. All three effect sheets are RGB with pure-black outer regions; arena, workshop, and UI surfaces are RGB.
+- Weaver/enemy atlases remain RGBA at 1,024 × 512 and 1,024 × 768. Focus and specialist/boss sheets are RGBA with transparent corners. All five effect sheets are RGB with pure-black outer regions; arena, workshop, and UI surfaces are RGB.
 - No unresolved placeholder marker remains in Lua source.
-- Runtime source comprises 14 Lua files and 3,929 lines at this milestone.
+- Runtime source comprises 14 Lua files and 3,874 lines at this milestone.
 
 ## Manual playtest checklist
 
 - [ ] Complete a Standard run without F10.
 - [ ] Verify mini-boss at Surge 4, Guardian at Surge 8, final boss at Surge 12.
-- [ ] Build an `On Hit` payload using only the Forge UI.
+- [ ] Build both documented Trigger examples using only the Forge UI and confirm their visible execution order.
 - [ ] Trigger ignition, freeze, conduction, corrosion, steam, and shatter.
 - [ ] Resume from a Forge save outside the restricted automation sandbox.
 - [ ] Verify every Weaver rule with a targeted run.
 - [ ] Complete controller-only setup, combat, Insight, Forge, and result flow.
-- [ ] Measure a full run’s duration and late-game readability.
+- [ ] Compare Ember, Frost, Storm, Acid, Brine, and Force builds through Surges 6, 9, and 12 without F10.
+- [ ] Measure a full run’s duration, projectile counts, active-enemy pressure, and late-game readability.
 - [ ] Listen through every arena’s calm, pressure, and boss layers on speakers and headphones.
 - [ ] Validate Master/Music/SFX settings across pause, Forge, results, and a resumed run.
 - [ ] Classify enemy circle/line/cone telegraphs after one-second exposure with effects at 20%, 70%, and 100%.

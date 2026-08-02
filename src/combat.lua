@@ -10,6 +10,15 @@ Combat.__index = Combat
 
 local function entryId(entry) return type(entry)=="table" and entry.id or entry end
 
+local function angleDelta(from,to)
+  return math.atan2(math.sin(to-from),math.cos(to-from))
+end
+
+local function smoothstep(t)
+  t=U.clamp(t,0,1)
+  return t*t*(3-2*t)
+end
+
 function Combat:updateFacing(entity,travelX)
   if entity and math.abs(travelX or 0)>0.02 then entity.facing=travelX<0 and -1 or 1 end
 end
@@ -226,7 +235,7 @@ function Combat:updateDirector(dt)
     local threshold=wave==12 and 1 or (C.standardSurgeDurations[wave]*0.24)
     if self.elapsed>=threshold then self:spawnBoss(wave==4 and 0.35 or (wave==8 and 0.60 or 1.0)) end
   end
-  local maxActive=math.min(C.maxEnemies,55+wave*45)
+  local maxActive=math.min(C.maxEnemies,42+wave*22)
   self.spawnClock=self.spawnClock-dt
   if self.spawnClock<=0 and #self.enemies<maxActive then
     local pool=self:enemyPool()
@@ -236,7 +245,7 @@ function Combat:updateDirector(dt)
       local elite=wave>=4 and love.math.random()<math.min(0.09,0.01+wave*0.005)
       self:spawnEnemy(id,nil,nil,elite)
     end
-    self.spawnClock=math.max(0.09,0.72-wave*0.045)
+    self.spawnClock=math.max(0.18,0.82-wave*0.035)
   end
 end
 
@@ -308,36 +317,40 @@ function Combat:executeAction(x,y,tx,ty,compiled,focusIndex,repeatIndex)
     local baseAngle=U.angleTo(x,y,tx,ty)+(compiled.vectors.spiral and ((self.elapsed*2.1)%6.28) or 0)
     for i=1,compiled.projectileCount do
       local spread=(i-(compiled.projectileCount+1)/2)*0.18
-      local speed=form=="mortar" and 260 or (form=="familiar" and 190 or 520)
-      self:spawnProjectile(x,y,baseAngle+spread,speed,compiled.damage,form=="mortar" and 0.65 or (form=="familiar" and 2.2 or 1.8),{
+      local speed=form=="mortar" and 285 or (form=="familiar" and 215 or 500)
+      self:spawnProjectile(x,y,baseAngle+spread,speed,compiled.damage,compiled.range,{
         radius=(form=="mortar" and 8 or 4)*area,element=compiled.element,pierce=compiled.pierce,seek=compiled.vectors.seek~=nil,returner=compiled.vectors["return"]~=nil,
-        trigger=compiled.trigger,payload=compiled.payload,focusIndex=focusIndex,mortar=form=="mortar",area=area,color=self:elementColor(compiled.element),
+        trigger=compiled.trigger,payload=compiled.payload,focusIndex=focusIndex,mortar=form=="mortar",orbit=compiled.vectors.orbit~=nil,area=area,color=self:elementColor(compiled.element),compiled=compiled,form=form,
       })
     end
   elseif form=="pulse" or form=="blade" then
-    local radius=(form=="pulse" and 86 or 68)*area
+    local radius=compiled.range
     self:areaAction(x,y,radius,compiled.damage,compiled.element,focusIndex,compiled)
     self:burst(x,y,radius,self:elementColor(compiled.element),form=="blade" and 10 or 1)
   elseif form=="beam" then
     local angle=U.angleTo(x,y,tx,ty)
-    local length=460*compiled.reach
+    local length=compiled.range
     local ex,ey=x+math.cos(angle)*length,y+math.sin(angle)*length
     for _,e in ipairs(self.enemies) do
       if e.hp>0 and U.pointSegmentDistance(e.x,e.y,x,y,ex,ey)<e.radius+8*area then self:damageEnemy(e,compiled.damage,focusIndex,compiled.element,x,y,compiled) end
     end
     self.particles[#self.particles+1]={kind="line",x=x,y=y,x2=ex,y2=ey,life=0.14,maxLife=0.14,color=self:elementColor(compiled.element),width=8*area}
-    self:applyUtilities(x,y,compiled.utilities,focusIndex)
+    self:applyUtilities(x,y,compiled.utilities,focusIndex,compiled)
   elseif form=="utility" then
-    self:applyUtilities(x,y,compiled.utilities,focusIndex)
+    self:applyUtilities(x,y,compiled.utilities,focusIndex,compiled)
   end
 end
 
-function Combat:spawnProjectile(x,y,angle,speed,damage,life,extra)
+function Combat:spawnProjectile(x,y,angle,speed,damage,maxRange,extra)
   if #self.projectiles>=C.maxProjectiles then return end
   extra=extra or {}
   extra.x,extra.y=x,y
-  extra.vx,extra.vy=math.cos(angle)*speed,math.sin(angle)*speed
-  extra.damage,extra.life,extra.maxLife=damage,life,life
+  extra.heading,extra.baseSpeed=angle,speed
+  extra.vx,extra.vy=math.cos(angle)*speed*0.56,math.sin(angle)*speed*0.56
+  extra.damage,extra.travel,extra.maxRange,extra.age=damage,0,math.min(maxRange or 420,760),0
+  extra.life,extra.maxLife=(extra.maxRange/math.max(1,speed))*3+0.5,(extra.maxRange/math.max(1,speed))*3+0.5
+  extra.curvePhase=love.math.random()*math.pi*2
+  extra.curveStrength=extra.mortar and 22 or (extra.form=="familiar" and 30 or 10)
   extra.pierce=extra.pierce or 0
   extra.hit={}
   self.projectiles[#self.projectiles+1]=extra
@@ -348,23 +361,32 @@ function Combat:areaAction(x,y,radius,damage,element,focusIndex,compiled)
     if e.hp>0 and U.distance2(x,y,e.x,e.y)<(radius+e.radius)^2 then self:damageEnemy(e,damage,focusIndex,element,x,y,compiled) end
   end
   self:applyElement(x,y,element,compiled and compiled.reactionPower or 1,focusIndex,radius*0.45)
-  if compiled then self:applyUtilities(x,y,compiled.utilities,focusIndex) end
+  if compiled then self:applyUtilities(x,y,compiled.utilities,focusIndex,compiled) end
 end
 
-function Combat:applyUtilities(x,y,utilities,focusIndex)
+function Combat:applyUtilities(x,y,utilities,focusIndex,compiled)
   local p=self.run.player
+  local radiusScale=compiled and compiled.utilityRadius or 1
   if utilities.ward then p.ward=math.min(p.maxWard,p.ward+utilities.ward*(focusIndex and 1 or 0.6)) end
   if utilities.repel then
     for _,e in ipairs(self.enemies) do
       local d2=U.distance2(x,y,e.x,e.y)
-      if d2<130^2 then local nx,ny=U.normalize(e.x-x,e.y-y); e.x=e.x+nx*utilities.repel*0.25; e.y=e.y+ny*utilities.repel*0.25 end
+      if d2<(130*radiusScale)^2 then local nx,ny=U.normalize(e.x-x,e.y-y); e.x=e.x+nx*utilities.repel*0.25; e.y=e.y+ny*utilities.repel*0.25 end
     end
   end
   if utilities.magnetize then
-    for _,a in ipairs(self.pickups) do local nx,ny=U.normalize(x-a.x,y-a.y); a.x=a.x+nx*utilities.magnetize*0.18; a.y=a.y+ny*utilities.magnetize*0.18 end
+    for _,a in ipairs(self.pickups) do if U.distance2(x,y,a.x,a.y)<(180*radiusScale)^2 then local nx,ny=U.normalize(x-a.x,y-a.y); a.x=a.x+nx*utilities.magnetize*0.18; a.y=a.y+ny*utilities.magnetize*0.18 end end
   end
-  if utilities.transmute then self.materials:claim(x,y,90,"player") end
-  if utilities.oil_bloom then self.materials:deposit(x,y,"oil",utilities.oil_bloom,"player",35) end
+  if utilities.transmute then self.materials:claim(x,y,90*radiusScale,"player") end
+  if utilities.excavate then
+    for _,e in ipairs(self.enemies) do
+      if e.hp>0 and U.distance2(x,y,e.x,e.y)<(125*radiusScale)^2 then
+        local cell=self.materials:getCell(e.x,e.y,false)
+        if cell and ((cell.acid or 0)>0.08 or cell.owner=="enemy") then self:damageEnemy(e,utilities.excavate,focusIndex,nil,x,y,{suppressElement=true,suppressTrigger=true}) end
+      end
+    end
+  end
+  if utilities.oil_bloom then self.materials:deposit(x,y,"oil",utilities.oil_bloom,"player",35*radiusScale) end
 end
 
 function Combat:elementColor(element)
@@ -373,18 +395,19 @@ function Combat:elementColor(element)
   return C.colors.teal
 end
 
-function Combat:applyElement(x,y,element,power,focusIndex,radius)
+function Combat:applyElement(x,y,element,power,focusIndex,radius,allowConduction,excludeEnemy)
   if not element then return end
   local events=self.materials:applyElement(x,y,element,power,"player",radius)
   for _,event in ipairs(events) do self:recordReaction(event) end
-  if element=="storm" and self.materials:conductivity(x,y)>0.12 then
+  if element=="storm" and allowConduction~=false and self.materials:conductivity(x,y)>0.12 then
     local candidates={}
-    for _,e in ipairs(self.enemies) do if e.hp>0 and (e.wet>0 or self.materials:conductivity(e.x,e.y)>0.12) and U.distance2(x,y,e.x,e.y)<190^2 then candidates[#candidates+1]=e end end
+    for _,e in ipairs(self.enemies) do if e~=excludeEnemy and e.hp>0 and (e.conducted or 0)<=0 and (e.wet>0 or self.materials:conductivity(e.x,e.y)>0.12) and U.distance2(x,y,e.x,e.y)<175^2 then candidates[#candidates+1]=e end end
     table.sort(candidates,function(a,b) return U.distance2(x,y,a.x,a.y)<U.distance2(x,y,b.x,b.y) end)
     local lastX,lastY=x,y
-    for i=1,math.min(4,#candidates) do
+    for i=1,math.min(2,#candidates) do
       local e=candidates[i]
-      self:damageEnemy(e,5+2*self.run.wave,focusIndex,"storm",lastX,lastY,nil)
+      e.conducted=0.65
+      self:damageEnemy(e,(5+0.7*self.run.wave)*power,focusIndex,"storm",lastX,lastY,{suppressElement=true,suppressTrigger=true})
       self.particles[#self.particles+1]={kind="line",x=lastX,y=lastY,x2=e.x,y2=e.y,life=0.16,maxLife=0.16,color={0.45,0.75,1,1},width=3}
       lastX,lastY=e.x,e.y
     end
@@ -405,6 +428,7 @@ end
 
 function Combat:damageEnemy(e,damage,focusIndex,element,sourceX,sourceY,compiled)
   if e.hp<=0 then return end
+  compiled=compiled or {}
   if e.behavior=="shield" and sourceX then
     local toSource=U.angleTo(e.x,e.y,sourceX,sourceY)
     local toPlayer=U.angleTo(e.x,e.y,self.run.player.x,self.run.player.y)
@@ -417,6 +441,10 @@ function Combat:damageEnemy(e,damage,focusIndex,element,sourceX,sourceY,compiled
     damage=damage*(1-0.10*e.nullStacks)
   end
   if e.acid>0 then damage=damage*(1+math.min(0.45,e.acid)) end
+  if element=="force" then
+    damage=damage*(compiled.forcePower or 1)
+    if e.frozen>0 then damage=damage*1.65 end
+  end
   e.hp=e.hp-damage
   e.hitFlash=0.08
   self.game.audio:play("hit",0.90+math.min(0.25,(e.radius or 10)/100))
@@ -427,9 +455,11 @@ function Combat:damageEnemy(e,damage,focusIndex,element,sourceX,sourceY,compiled
   self.stats.damage=self.stats.damage+damage
   if element=="brine" then e.wet=4 end
   if element=="frost" then e.frozen=math.max(e.frozen,2.5) end
-  if element=="acid" then e.acid=math.min(0.6,e.acid+0.12) end
-  if element=="force" and sourceX then local nx,ny=U.normalize(e.x-sourceX,e.y-sourceY); e.x=e.x+nx*18; e.y=e.y+ny*18 end
-  self:applyElement(e.x,e.y,element,compiled and compiled.reactionPower or 1,focusIndex,compiled and 18*compiled.area or 10)
+  if element=="ember" then e.burning=math.max(e.burning or 0,3.2); e.burnPower=math.max(e.burnPower or 0,2.4) end
+  if element=="acid" then e.acid=math.min(0.6,e.acid+0.14); e.acidTime=math.max(e.acidTime or 0,4.5); e.acidPower=math.max(e.acidPower or 0,2.0) end
+  if element=="force" and sourceX then local nx,ny=U.normalize(e.x-sourceX,e.y-sourceY); local push=18*(compiled.forcePower or 1); e.x=e.x+nx*push; e.y=e.y+ny*push end
+  if not compiled.suppressElement then self:applyElement(e.x,e.y,element,compiled.reactionPower or 1,focusIndex,18*(compiled.area or 1),not compiled.suppressConduction,e) end
+  if compiled.trigger=="on_hit" and not compiled.suppressTrigger then self:executePayload(e.x,e.y,compiled.payload,focusIndex,e) end
   if e.hp>0 and e.modifier=="divided" and not e.divided and e.hp<=e.maxHp*0.5 then
     local oldMax=e.maxHp
     local partHp=e.hp*0.5
@@ -465,11 +495,44 @@ function Combat:killEnemy(e,focusIndex,compiled)
   if e.isBoss then self:addShake(1); self:addFlash(C.colors.brassLight,0.55) end
 end
 
-function Combat:executePayload(x,y,payload,focusIndex)
+function Combat:executePayload(x,y,payload,focusIndex,target)
   if not payload then return end
-  if payload.condition=="wet" and not self.materials:isWet(x,y) then return end
-  local compiled={form=payload.form or "pulse",element=payload.element,vectors=payload.vectors or {},utilities=payload.utilities or {},damage=10+self.run.wave*1.4,area=1,reach=1,projectileCount=1,pierce=0,repeatCount=1,reactionPower=1,trigger=nil,payload={}}
-  self:executeAction(x,y,x+1,y,compiled,focusIndex,1)
+  if payload.condition=="wet" and not ((target and target.wet>0) or self.materials:isWet(x,y)) then return end
+  local payloadForm=payload.form or "pulse"
+  local payloadVectors=payload.vectors or {}
+  local payloadRanges={needle=420,mortar=320,familiar=360,beam=420,pulse=48,blade=54}
+  local payloadRange=payloadRanges[payloadForm] or 48
+  if payloadForm=="pulse" or payloadForm=="blade" then payloadRange=payloadRange*(payload.areaMultiplier or 1) end
+  local compiled={form=payloadForm,element=payload.element,vectors=payloadVectors,utilities=payload.utilities or {},damage=payload.damage or 8,area=payload.areaMultiplier or 1,reach=1,range=payloadRange,projectileCount=1+math.floor(payloadVectors.split or 0),pierce=math.floor(payloadVectors.pierce or 0),repeatCount=1,reactionPower=1,trigger=nil,payload={},utilityRadius=1,forcePower=1,familiarDuration=1,suppressTrigger=true}
+  if payload.form then
+    self:executeAction(x,y,target and target.x or x+1,target and target.y or y,compiled,focusIndex,1)
+  elseif target and target.hp>0 then
+    self:damageEnemy(target,payload.damage or 8,focusIndex,payload.element,x,y,{reactionPower=1,area=payload.areaMultiplier or 1,suppressTrigger=true})
+    self:applyUtilities(target.x,target.y,payload.utilities or {},focusIndex,compiled)
+  else
+    self:areaAction(x,y,48*(payload.areaMultiplier or 1),payload.damage or 8,payload.element,focusIndex,compiled)
+  end
+
+  local jumpCount=math.floor((payload.vectors and payload.vectors.chain) or 0)
+  if jumpCount<=0 then return end
+  local hit={}
+  if target then hit[target]=true end
+  local last=target
+  local lastX,lastY=target and target.x or x,target and target.y or y
+  for _=1,jumpCount do
+    local nextTarget,best=nil,165^2
+    for _,enemy in ipairs(self.enemies) do
+      local d2=U.distance2(lastX,lastY,enemy.x,enemy.y)
+      if enemy.hp>0 and not hit[enemy] and d2<best then nextTarget,best=enemy,d2 end
+    end
+    if not nextTarget then break end
+    hit[nextTarget]=true
+    local chainElement=payload.chainElement or payload.element
+    self:damageEnemy(nextTarget,payload.chainDamage or (payload.damage or 8)*0.72,focusIndex,chainElement,lastX,lastY,{reactionPower=1,area=0.75,suppressTrigger=true,suppressConduction=true})
+    self.particles[#self.particles+1]={kind="line",x=lastX,y=lastY,x2=nextTarget.x,y2=nextTarget.y,life=0.18,maxLife=0.18,color=self:elementColor(chainElement),width=3}
+    last=nextTarget
+    lastX,lastY=last.x,last.y
+  end
 end
 
 function Combat:overload(focus,index)
@@ -488,37 +551,49 @@ end
 function Combat:updateProjectiles(dt)
   for i=#self.projectiles,1,-1 do
     local p=self.projectiles[i]
+    p.age=p.age+dt
     p.life=p.life-dt
+    local progress=U.clamp(p.travel/p.maxRange,0,1)
+    if p.orbit and not p.returned then p.heading=p.heading+dt*3.2*(1-progress) end
     if p.seek then
       local target=self:nearestEnemy(p.x,p.y,170)
-      if target then local speed=U.length(p.vx,p.vy); local nx,ny=U.normalize(target.x-p.x,target.y-p.y); p.vx=U.lerp(p.vx,nx*speed,dt*4); p.vy=U.lerp(p.vy,ny*speed,dt*4) end
+      if target then p.heading=p.heading+angleDelta(p.heading,U.angleTo(p.x,p.y,target.x,target.y))*math.min(1,dt*4.8) end
     end
-    if p.returner and not p.returned and p.life<=p.maxLife*0.5 then
+    if p.returner and not p.returned and progress>=0.52 then
       p.returned=true
       p.hit={}
-      local speed=U.length(p.vx,p.vy)
-      local nx,ny=U.normalize(self.run.player.x-p.x,self.run.player.y-p.y)
-      p.vx,p.vy=nx*speed,ny*speed
+      p.heading=U.angleTo(p.x,p.y,self.run.player.x,self.run.player.y)
     end
-    p.x,p.y=p.x+p.vx*dt,p.y+p.vy*dt
+    if p.returned then p.heading=p.heading+angleDelta(p.heading,U.angleTo(p.x,p.y,self.run.player.x,self.run.player.y))*math.min(1,dt*7) end
+    local launchEase=0.56+0.54*smoothstep(progress/0.18)
+    local endEase=progress>0.78 and (1-0.48*smoothstep((progress-0.78)/0.22)) or 1
+    local speed=p.baseSpeed*launchEase*endEase
+    local sway=math.sin(p.age*7.5+p.curvePhase)*p.curveStrength*(1-progress)
+    p.vx=math.cos(p.heading)*speed+math.cos(p.heading+math.pi/2)*sway
+    p.vy=math.sin(p.heading)*speed+math.sin(p.heading+math.pi/2)*sway
+    local stepX,stepY=p.vx*dt,p.vy*dt
+    p.x,p.y=p.x+stepX,p.y+stepY
+    p.travel=p.travel+U.length(stepX,stepY)
     for _,e in ipairs(self.enemies) do
       if e.hp>0 and not p.hit[e] and U.distance2(p.x,p.y,e.x,e.y)<(p.radius+e.radius)^2 then
         p.hit[e]=true
-        self:damageEnemy(e,p.damage,p.focusIndex,p.element,p.x-p.vx*dt,p.y-p.vy*dt,nil)
-        if p.trigger=="on_hit" then self:executePayload(e.x,e.y,p.payload,p.focusIndex) end
+        self:damageEnemy(e,p.damage,p.focusIndex,p.element,p.x-stepX,p.y-stepY,p.compiled)
         p.pierce=p.pierce-1
         if p.pierce<0 then
           if p.returner and not p.returned then
-            p.life=math.min(p.life,p.maxLife*0.5)
+            p.returned=true
+            p.hit={}
             p.pierce=0
+            p.heading=U.angleTo(p.x,p.y,self.run.player.x,self.run.player.y)
           else
-            p.life=0
+            p.expired=true
           end
           break
         end
       end
     end
-    if p.life<=0 or p.x<0 or p.y<0 or p.x>C.virtualWidth or p.y>C.virtualHeight then
+    if p.travel>=p.maxRange or p.life<=0 or p.x<0 or p.y<0 or p.x>C.virtualWidth or p.y>C.virtualHeight then p.expired=true end
+    if p.expired then
       if p.mortar then
         local compiled={element=p.element,reactionPower=1,utilities={},area=p.area or 1}
         self:areaAction(p.x,p.y,54*(p.area or 1),p.damage*1.2,p.element,p.focusIndex,compiled)
@@ -544,15 +619,27 @@ function Combat:updateEnemies(dt)
       e.wet=math.max(0,(e.wet or 0)-dt)
       e.frozen=math.max(0,(e.frozen or 0)-dt)
       e.acid=math.max(0,(e.acid or 0)-dt*0.04)
-      e.skillClock=(e.skillClock or 0)-dt
-      local oldX=e.x
-      if e.isBoss then self:updateBoss(e,dt) else self:updateEnemyBehavior(e,dt) end
-      self:updateFacing(e,e.x-oldX)
-      if U.distance2(p.x,p.y,e.x,e.y)<(p.radius+e.radius)^2 and (e.contactClock or 0)<=0 then
-        self:damagePlayer(e.damage,e.name or e.data.name,"enemy")
-        e.contactClock=0.45
+      e.conducted=math.max(0,(e.conducted or 0)-dt)
+      e.burning=math.max(0,(e.burning or 0)-dt)
+      e.acidTime=math.max(0,(e.acidTime or 0)-dt)
+      e.dotClock=(e.dotClock or 0)-dt
+      if e.dotClock<=0 and ((e.burning or 0)>0 or (e.acidTime or 0)>0) then
+        local dot=(e.burning or 0)>0 and (e.burnPower or 2.4) or 0
+        dot=dot+((e.acidTime or 0)>0 and (e.acidPower or 2.0) or 0)
+        self:damageEnemy(e,dot,nil,(e.burning or 0)>0 and "ember" or "acid",nil,nil,{suppressElement=true,suppressTrigger=true})
+        e.dotClock=0.72
       end
-      e.contactClock=math.max(0,(e.contactClock or 0)-dt)
+      if e.hp>0 then
+        e.skillClock=(e.skillClock or 0)-dt
+        local oldX=e.x
+        if e.isBoss then self:updateBoss(e,dt) else self:updateEnemyBehavior(e,dt) end
+        self:updateFacing(e,e.x-oldX)
+        if U.distance2(p.x,p.y,e.x,e.y)<(p.radius+e.radius)^2 and (e.contactClock or 0)<=0 then
+          self:damagePlayer(e.damage,e.name or e.data.name,"enemy")
+          e.contactClock=0.45
+        end
+        e.contactClock=math.max(0,(e.contactClock or 0)-dt)
+      end
     end
   end
 end
@@ -641,21 +728,32 @@ function Combat:updateBoss(e,dt)
 end
 
 function Combat:spawnEnemyProjectile(x,y,tx,ty,speed,damage,material)
-  local nx,ny=U.normalize(tx-x,ty-y)
-  self.enemyProjectiles[#self.enemyProjectiles+1]={x=x,y=y,vx=nx*speed,vy=ny*speed,radius=6,damage=damage,material=material,life=5}
+  if #self.enemyProjectiles>=C.maxEnemyProjectiles then return end
+  local heading=U.angleTo(x,y,tx,ty)
+  local maxRange=math.min(460,math.max(300,U.length(tx-x,ty-y)+70))
+  self.enemyProjectiles[#self.enemyProjectiles+1]={x=x,y=y,heading=heading,baseSpeed=speed,vx=math.cos(heading)*speed*0.52,vy=math.sin(heading)*speed*0.52,radius=6,damage=damage,material=material,life=4,age=0,travel=0,maxRange=maxRange,curvePhase=love.math.random()*math.pi*2}
 end
 
 function Combat:updateEnemyProjectiles(dt)
   local p=self.run.player
   for i=#self.enemyProjectiles,1,-1 do
     local b=self.enemyProjectiles[i]
-    b.x,b.y=b.x+b.vx*dt,b.y+b.vy*dt; b.life=b.life-dt
+    b.age=b.age+dt
+    b.life=b.life-dt
+    local progress=U.clamp(b.travel/b.maxRange,0,1)
+    local speed=b.baseSpeed*(0.52+0.56*smoothstep(progress/0.22))*(progress>0.82 and (1-0.38*smoothstep((progress-0.82)/0.18)) or 1)
+    local sway=math.sin(b.age*5.6+b.curvePhase)*16*(1-progress)
+    b.vx=math.cos(b.heading)*speed+math.cos(b.heading+math.pi/2)*sway
+    b.vy=math.sin(b.heading)*speed+math.sin(b.heading+math.pi/2)*sway
+    local dx,dy=b.vx*dt,b.vy*dt
+    b.x,b.y=b.x+dx,b.y+dy
+    b.travel=b.travel+U.length(dx,dy)
     if U.distance2(b.x,b.y,p.x,p.y)<(b.radius+p.radius)^2 then
       self:damagePlayer(b.damage,b.material.." projectile","enemy")
       self.materials:deposit(b.x,b.y,b.material,0.5,"enemy",22)
       b.life=0
     end
-    if b.life<=0 then table.remove(self.enemyProjectiles,i) end
+    if b.life<=0 or b.travel>=b.maxRange or b.x<0 or b.y<0 or b.x>C.virtualWidth or b.y>C.virtualHeight then table.remove(self.enemyProjectiles,i) end
   end
 end
 
@@ -888,9 +986,7 @@ function Combat:drawPlayer()
   local rotation=(p.animLean or 0)+motion*math.sin(phase)*0.018
   UI.setColor(C.colors.background,0.72)
   love.graphics.ellipse("fill",p.x,p.y+p.radius+5,p.radius*(1.35+stride*motion*0.12),p.radius*0.62)
-  UI.setColor(C.colors.cyan)
-  love.graphics.setLineWidth(2)
-  love.graphics.circle("line",p.x,p.y+2,p.radius+7)
+  if self.game.assets then self.game.assets:drawFieldStatus("player",p.x,p.y+7,62,-self.elapsed*0.15,0.34) end
   local drawn=self.game.assets and self.game.assets:drawWeaver(self.run.weaver,p.x,p.y+p.radius+15-bob,78,p.invuln>0 and 0.82 or 1,(p.facing or 1)<0,scaleX,scaleY,rotation)
   if not drawn then
     UI.setColor(Data.weavers[self.run.weaver].color)
@@ -936,16 +1032,12 @@ end
 
 function Combat:drawEnemyStatus(e)
   local x,y,r=e.x,e.y,e.radius
-  if e.hitFlash>0 then UI.setColor(C.colors.text,0.9); love.graphics.circle("line",x,y,r+2) end
-  if e.elite then UI.setColor(C.colors.brassLight); love.graphics.circle("line",x,y,r+5) end
-  if e.wet>0 then UI.setColor(C.colors.brine,0.8); love.graphics.arc("line","open",x,y,r+4,0,math.pi*1.5) end
-  if e.frozen>0 then UI.setColor(C.colors.ice,0.9); love.graphics.line(x-r,y+r,x+r,y-r) end
-  if e.acid>0 then
-    UI.setColor(C.colors.acid,0.75)
-    love.graphics.circle("line",x,y,r+7+math.sin(self.elapsed*5+e.x)*1.5)
-    love.graphics.circle("fill",x-r*0.45,y-r*0.35,2.2)
-    love.graphics.circle("fill",x+r*0.38,y-r*0.12,1.7)
-  end
+  if not self.game.assets then return end
+  if e.elite then self.game.assets:drawFieldStatus("elite",x,y+r*0.35,r*4.6,-self.elapsed*0.22,0.34) end
+  local statusY=y-r-7
+  if e.wet>0 then self.game.assets:drawFieldStatus("wet",x-r*0.58,statusY,25,0,0.86) end
+  if e.frozen>0 then self.game.assets:drawFieldStatus("frozen",x,statusY,29,0,0.90) end
+  if (e.acidTime or 0)>0 then self.game.assets:drawFieldStatus("acid",x+r*0.58,statusY,26,self.elapsed*0.12,0.84) end
 end
 
 function Combat:drawEnemies()
@@ -996,8 +1088,10 @@ end
 
 function Combat:drawProjectiles()
   for _,p in ipairs(self.projectiles) do
-    local drawn=self.game.assets and self.game.assets:drawEffect(self.game.assets:effectForElement(p.element),p.x,p.y,math.max(32,(p.radius or 4)*6),math.atan2(p.vy,p.vx),self.game.profile.settings.playerEffects or 0.72)
-    if not drawn then UI.setColor(p.color or C.colors.teal,self.game.profile.settings.playerEffects or 0.72); love.graphics.circle("fill",p.x,p.y,p.radius or 4) end
+    local progress=U.clamp((p.travel or 0)/(p.maxRange or 1),0,1)
+    local arc=p.mortar and math.sin(progress*math.pi)*28 or 0
+    local drawn=self.game.assets and self.game.assets:drawEffect(self.game.assets:effectForElement(p.element),p.x,p.y-arc,math.max(32,(p.radius or 4)*6),math.atan2(p.vy,p.vx),self.game.profile.settings.playerEffects or 0.72)
+    if not drawn then UI.setColor(p.color or C.colors.teal,self.game.profile.settings.playerEffects or 0.72); love.graphics.circle("fill",p.x,p.y-arc,p.radius or 4) end
   end
   for _,b in ipairs(self.enemyProjectiles) do
     local angle=math.atan2(b.vy,b.vx)
@@ -1008,9 +1102,26 @@ function Combat:drawProjectiles()
 end
 
 function Combat:drawPickups()
-  for _,a in ipairs(self.pickups) do
-    if self.game.assets then self.game.assets:drawEffect(self.game.assets.effectIndex.aether,a.x,a.y,30+self.elapsed%1*4,0,0.7) end
-    UI.setColor(C.colors.cyan); love.graphics.polygon("fill",a.x,a.y-5,a.x+4,a.y,a.x,a.y+5,a.x-4,a.y)
+  local clusters={}
+  if #self.pickups<=40 then
+    for _,a in ipairs(self.pickups) do clusters[#clusters+1]={x=a.x,y=a.y,value=a.value,count=1} end
+  else
+    local buckets={}
+    for _,a in ipairs(self.pickups) do
+      local key=math.floor(a.x/62)..":"..math.floor(a.y/62)
+      local bucket=buckets[key]
+      if not bucket then bucket={x=0,y=0,value=0,count=0}; buckets[key]=bucket end
+      bucket.x=bucket.x+a.x*a.value; bucket.y=bucket.y+a.y*a.value; bucket.value=bucket.value+a.value; bucket.count=bucket.count+1
+    end
+    for _,bucket in pairs(buckets) do bucket.x=bucket.x/bucket.value; bucket.y=bucket.y/bucket.value; clusters[#clusters+1]=bucket end
+  end
+  for _,a in ipairs(clusters) do
+    local size=28+math.min(18,math.sqrt(a.value or 1)*3)
+    local drawn=self.game.assets and self.game.assets:drawEffect(self.game.assets.effectIndex.aether,a.x,a.y,size+self.elapsed%1*3,0,0.72)
+    if not drawn then UI.setColor(C.colors.cyan); love.graphics.circle("fill",a.x,a.y,4) end
+    if (a.count or 1)>2 then
+      love.graphics.setFont(self.game.fonts.small); UI.setColor(C.colors.text,0.9); love.graphics.printf("×"..a.count,a.x+6,a.y-7,34,"left"); love.graphics.setFont(self.game.fonts.normal)
+    end
   end
 end
 
@@ -1018,24 +1129,22 @@ function Combat:drawTelegraphs()
   for _,t in ipairs(self.telegraphs) do
     local alpha=0.35+0.35*math.abs(math.sin(t.time*12))
     local progress=1-U.clamp(t.time/(t.maxTime or (t.effect=="overload" and 0.8 or 1.15)),0,1)
-    if t.effect=="overload" and self.game.assets then self.game.assets:drawEffect(self.game.assets.effectIndex.overload,t.x,t.y,t.radius*2.25,0,alpha*0.45) end
+    if t.effect=="overload" and self.game.assets then self.game.assets:drawFieldStatus("target",t.x,t.y,t.radius*2.35,-self.elapsed*0.3,alpha*0.58) end
     if t.owner=="enemy" and self.game.assets then
-      if t.kind=="circle" then self.game.assets:drawCombatEffect("boss_slam",t.x,t.y,t.radius*2.15,0,0.06+progress*0.14)
+      if t.kind=="circle" then self.game.assets:drawFieldStatus("hostile",t.x,t.y,t.radius*2.35,self.elapsed*0.08,0.16+progress*0.34)
       elseif t.kind=="line" then
         local mx,my=(t.x+t.tx)/2,(t.y+t.ty)/2
         self.game.assets:drawCombatEffect("boss_beam",mx,my,U.length(t.tx-t.x,t.ty-t.y),U.angleTo(t.x,t.y,t.tx,t.ty),0.05+progress*0.16)
       elseif t.kind=="cone" then
         local angle=U.angleTo(t.x,t.y,t.tx,t.ty)
         self.game.assets:drawCombatEffect("enemy_charge",t.x+math.cos(angle)*76,t.y+math.sin(angle)*76,155,angle,0.05+progress*0.14)
+        for marker=1,3 do local d=48+marker*48; self.game.assets:drawFieldStatus("hostile",t.x+math.cos(angle)*d,t.y+math.sin(angle)*d,62+marker*8,angle,0.10+progress*0.22) end
       end
     end
     UI.setColor(t.color or C.colors.danger,alpha)
     love.graphics.setLineWidth(3)
     if t.kind=="circle" then
-      local points={}
-      for i=0,31 do local a=i*math.pi/16; local r=t.radius+(i%2==0 and 5 or -2); points[#points+1]=t.x+math.cos(a)*r; points[#points+1]=t.y+math.sin(a)*r end
-      love.graphics.polygon("line",points)
-      UI.setColor(t.color or C.colors.danger,alpha*0.42); love.graphics.circle("fill",t.x,t.y,t.radius*progress)
+      love.graphics.circle("line",t.x,t.y,t.radius)
     elseif t.kind=="line" then
       local nx,ny=U.normalize(-(t.ty-t.y),t.tx-t.x)
       UI.setColor(t.color or C.colors.danger,alpha*0.20); love.graphics.setLineWidth(18); love.graphics.line(t.x,t.y,t.tx,t.ty)
@@ -1046,13 +1155,7 @@ function Combat:drawTelegraphs()
       local a=U.angleTo(t.x,t.y,t.tx,t.ty)
       local x1,y1=t.x+math.cos(a-0.45)*250,t.y+math.sin(a-0.45)*250
       local x2,y2=t.x+math.cos(a+0.45)*250,t.y+math.sin(a+0.45)*250
-      UI.setColor(t.color or C.colors.danger,alpha*0.14); love.graphics.polygon("fill",t.x,t.y,x1,y1,x2,y2)
-      UI.setColor(t.color or C.colors.danger,alpha); love.graphics.setLineWidth(3); love.graphics.polygon("line",t.x,t.y,x1,y1,x2,y2)
-      for stripe=1,4 do
-        local d=45+stripe*42
-        UI.setColor(t.color or C.colors.danger,alpha*(stripe%2==0 and 0.52 or 0.30))
-        love.graphics.line(t.x+math.cos(a-0.45)*d,t.y+math.sin(a-0.45)*d,t.x+math.cos(a+0.45)*d,t.y+math.sin(a+0.45)*d)
-      end
+      UI.setColor(t.color or C.colors.danger,alpha); love.graphics.setLineWidth(2.5); love.graphics.line(t.x,t.y,x1,y1); love.graphics.line(t.x,t.y,x2,y2)
     end
   end
 end
@@ -1109,15 +1212,15 @@ function Combat:drawHUD()
       if not iconDrawn then UI.setColor(Data.foci[f.id].color,iconAlpha); love.graphics.circle("fill",x,C.virtualHeight-39,12) end
       local fd=Data.foci[f.id]
       UI.setColor(C.colors.brassLight); love.graphics.arc("line","open",x,C.virtualHeight-39,17,-math.pi/2,-math.pi/2+math.pi*2*U.clamp(f.mana/fd.reservoir,0,1))
-      local state=f.overload>0 and ("OVERLOADED for "..string.format("%.1fs",f.overload)) or ("Strain "..math.floor(f.strain).." / "..fd.strainLimit)
+      local state=f.overload>0 and ("OVERLOADED for "..string.format("%.1fs",f.overload)) or ("Heat "..math.floor(f.strain).." / "..fd.strainLimit)
       local haste=1+(p.stats.haste or 0)
       local stability=1+(p.stats.stability or 0)
       local cadence=(fd.interval+fd.reset/f.compiled.repeatCount)/haste
       local effectiveLimit=fd.strainLimit*stability
-      local focusDetail=string.format("FORMULA: %s\nTARGETING: %s\nCADENCE: %.2fs between eligible casts (%.2fs base interval + %.2fs reset / %d repeats, divided by %.2f Haste).\nMANA: %.0f / %.0f; costs %.0f per cast; charges %.0f/sec.\nSTRAIN: %.0f / %.0f; costs %.0f per cast; cools %.0f/sec. %s\nIMPLEMENTED CHASSIS RULE: %s",Formula.name(f.compiled),targetingText[fd.targeting] or fd.targeting,cadence,fd.interval,fd.reset,f.compiled.repeatCount,haste,f.mana,fd.reservoir,f.compiled.mana,fd.charge,f.strain,effectiveLimit,f.compiled.strain,fd.cooling*stability,state,fd.runtimeRule or fd.quirk)
-      UI.queueTooltip(x-23,C.virtualHeight-70,46,52,i.." · "..fd.name,focusDetail,470)
+      local focusDetail=string.format("%s\n%s\n%s\n%s\nCURRENT CAST: %s\nEvery %.2fs · %.0f Mana per cast · %.0f Heat per cast\nMana %.0f/%.0f · Heat %.0f/%.0f · %s%s",fd.summary,fd.pairs,targetingText[fd.targeting] or fd.targeting,fd.quirk,Formula.explain(f.compiled),cadence,f.compiled.mana,f.compiled.strain,f.mana,fd.reservoir,f.strain,effectiveLimit,state,fd.overloadText and ("\n"..fd.overloadText) or "")
+      UI.queueTooltip(x-23,C.virtualHeight-70,46,52,i.." · "..fd.name.." · "..fd.role,focusDetail,450)
     else
-      UI.queueTooltip(x-23,C.virtualHeight-70,46,52,"EMPTY FOCUS SLOT","Acquire another Focus chassis in the Forge to add an independent automatic formula.",300)
+      UI.queueTooltip(x-23,C.virtualHeight-70,46,52,"EMPTY FOCUS SLOT","Buy another Focus in the Forge to add an independent automatic cast.",300)
     end
     UI.setColor(C.colors.text); love.graphics.print(i,x-3,C.virtualHeight-67)
   end

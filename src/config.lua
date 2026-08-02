@@ -8,8 +8,9 @@ return {
   materialTick = 1 / 15,
   standardSurgeDurations = {45, 45, 45, 60, 60, 60, 75, 75, 75, 90, 90, 120},
   maxFoci = 6,
-  maxEnemies = 650,
-  maxProjectiles = 2500,
+  maxEnemies = 420,
+  maxProjectiles = 720,
+  maxEnemyProjectiles = 150,
   playerReactionDamage = 0.20,
   reactionArmTime = 0.65,
   colors = {
@@ -39,4 +40,3 @@ return {
     fire = {1.00, 0.36, 0.05, 0.76},
   }
 }
-

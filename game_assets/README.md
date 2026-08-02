@@ -11,6 +11,8 @@ These files are loaded by `src/assets.lua`. Character atlases use one static cut
 | `vfx/effects.png` | 4 × 2 | Needle, Ember, Frost, Storm, Acid, Brine, Overload, Aether |
 | `vfx/impacts.png` | 4 × 2 | Cast flash, impact, Ward break, steam/rime, acid pop, Force shockwave, danger impact, Masterwork halo |
 | `vfx/combat-feedback.png` | 4 × 2 | Enemy bolt, charge trail, boss slam, boss beam, Focus charge, hit spark, elite aura, boss-phase eruption |
+| `vfx/material-fields.png` | 4 × 2 | Water, Brine, Acid, neutral liquid sheen, Fire, Ice, Steam/rime, Metal dust |
+| `vfx/field-status.png` | 4 × 2 | Player sigil, elite sigil, Wet, Frozen, Acid, hostile hazard, neutral warning, cast target |
 
 Environment and UI images:
 
@@ -18,6 +20,6 @@ Environment and UI images:
 - `ui/workshop-backdrop.png` is the shared out-of-combat backdrop.
 - `ui/iron-texture.png` is the repeatable hammered-iron panel/button surface.
 
-`source/` retains generated chroma-key and black-background originals. Files prefixed `v1-painterly-` preserve the superseded first art pass and its runtime atlases. Runtime character atlases have alpha; all three VFX sheets use black-background additive blending. Missing or invalid files fall back to the procedural shape renderer.
+`source/` retains generated chroma-key and black-background originals, including `material-fields-black.png` and `field-status-black.png`. Files prefixed `v1-painterly-` preserve the superseded first art pass and its runtime atlases. Runtime character atlases have alpha; all five VFX sheets use black-background additive blending. Missing or invalid files fall back to the procedural shape renderer.
 
 The canonical generation, normalization, and verification record is in `obsidian/docs/ART_ASSET_PIPELINE.md`.
