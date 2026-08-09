@@ -8,7 +8,7 @@
 | Status | Prototype-ready; numbers are initial tuning targets |
 | Genre | Top-down horde roguelite + systemic spellcrafter |
 | Mode | Single-player at 1.0; local co-op is a post-launch investigation |
-| Camera | Fixed top-down three-quarter view |
+| Camera | Fixed orthographic top-down tactical view |
 | Core input | Move; optional aim bias; all Foci cast automatically |
 | Standard run | 12 Surges, approximately 20–24 minutes |
 | Initial platform | Windows PC / Steam, full controller and handheld support |
@@ -693,13 +693,15 @@ Launch target: eight Weavers. Their narrative is limited to field notes, masks, 
 
 ## 18. Arenas and biomes
 
-Each arena is a compact three-ring structure with authored static collision, procedural deposits, marked reactive seams, Catalyst Wells, and multiple path loops. Rings open after Surges 4 and 8. The camera widens slightly, converting familiar ground into a larger routing problem.
+Each arena is a compact three-sector structure with authored modular collision, procedural deposits, marked reactive seams, Catalyst Wells, and multiple path loops. The current provisional schedule opens sectors after Surges 4 and 8. Expansion shatters the active wall shell and reveals additional prebuilt tile sectors at the same projection, source-pixel density, and camera scale, converting familiar ground into a larger routing problem.
+
+Production arenas use a true orthographic top-down square-grid kit rather than pseudo-isometric single-image plates. The assembled fixed-dimension world is larger than the 640 × 360 viewport. The current illustrated plates remain runtime fallbacks until their modular replacements pass verification.
 
 ### 18.1 Crucible Foundry
 
 **Material identity:** oil, metal dust, fire, steam.
 
-**Visual identity:** charcoal masonry, brass rails, broken furnaces, orange internal light.
+**Visual identity:** true top-down charcoal refractory floor, soot-black modular iron walls, brass rails and pressure fittings, broken furnaces, restrained cyan guidance lamps, and orange internal heat.
 
 **Tactical identity:** reliable ignition lanes and conductive machinery, balanced by furnaces that can make edge routes temporarily unsafe.
 
@@ -745,12 +747,14 @@ Each arena is a compact three-ring structure with authored static collision, pro
 
 ### 18.4 Procedural assembly rules
 
-- The arena’s macro shape and boss zone are authored.
+- The arena’s macro sectors and boss zone are authored from reusable 32 × 32 primary modules with optional 16 × 16 detail modules.
+- Floors, walls, corners, end caps, thresholds, machinery, and shattered expansion transitions follow one square-grid connection grammar.
 - Deposit locations, seam availability, objective positions, and decorative cover vary by seed.
-- Every generated inner ring has at least two loops and three safe route widths.
+- Every generated inner sector has at least two loops and three safe route widths.
 - Material sources never block all exits at once.
 - Catalyst Wells spawn at comparable travel costs, not arbitrary Euclidean distance.
-- The player can preview the next ring’s major material bias one Forge before it opens.
+- The player can preview the next sector’s major material bias one Forge before it opens.
+- Perimeter walls and machinery may animate and react cosmetically; gameplay material simulation remains on floors, floor channels, vents, and placed machinery.
 
 ## 19. Catalyst Wells and movement objectives
 
@@ -1160,22 +1164,39 @@ Assists do not block story, Weaver, Rune, or arena unlocks. They disable only ca
 
 ### 31.1 Visual thesis
 
-**Readable industrial alchemy:** chunky outlined cartoon forms, soot-dark ground, aged brass machinery, pale teal player identity, and materials that read as broad tactical shapes.
+**Readable industrial alchemy:** crisp pixel-art subjects, soot-dark ground, aged brass machinery, pale teal player identity, and materials that read as broad tactical shapes.
 
-The game should look handcrafted rather than like generic retro nostalgia. Characters use simple static illustrated cutouts with thick silhouettes, restrained two-step shading, and little detail below the size at which it can affect play. Materials, telegraphs, and UI remain clean at output resolution.
+The game should look handcrafted rather than like generic retro nostalgia. Pixel art is the required final style for every asset family. Production conversion proceeds system by system; Foci are the first completed pixel-art family, Weavers are next, and other subjects temporarily retain their preceding illustrated cutouts only as migration fallbacks. Pixel assets use deliberate clusters, limited value ramps, and little detail below the size at which it can affect play. Materials, telegraphs, and UI remain clean at output resolution.
+
+[[docs/PIXEL_ART_PRODUCTION_STANDARD]] is the canonical art-production and scale contract. [[docs/ART_ASSET_PIPELINE]] records which families are actually integrated.
+
+### 31.1.1 Pixel presentation system
+
+- The gameplay world targets a fixed 640 × 360 canvas presented with centered integer scaling and nearest-neighbor sampling.
+- The information UI remains a separate native-resolution layer so text, tooltips, Forge explanations, and settings do not inherit coarse world pixels.
+- Existing 1280 × 720 simulation/layout coordinates may map to the world canvas at exactly 0.5 during migration; gameplay ranges do not need to change with the renderer.
+- Final world positions for strict-grid subjects snap to whole internal pixels even when simulation remains subpixel.
+- 720p, 1080p, 1440p, and 4K present the world at exact 2×, 3×, 4×, and 6× scales.
+- The current direct-to-native framebuffer renderer remains executable until the 640 × 360 world path passes input, window, and dense-combat verification.
 
 ### 31.2 Character
 
 - Weavers are small but identifiable by mask silhouette, coat shape, and one accent color.
+- Weaver production uses 96 × 96 cells, bottom-center anchors, and a typical occupied height of 52–64 pixels rather than filling the complete cell.
 - The player uses a persistent pale outline and a subdued circular foot marker.
 - Foci orbit at six fixed visual lanes so their state can be read without checking the HUD.
-- Routine locomotion is code-driven deformation of one approved static sprite: squash, stretch, vertical bob, and directional lean around a bottom-center anchor.
+- Each Focus keeps a 64 px master/UI base and a named six-frame, 64 px cast strip. Any successful cast restarts frames 1–6 once; Beam holds frame 6 until its persistent beam visual ends.
+- A manually cleaned 32 × 32 combat LOD with approximately 18–24 visible pixels is the production target for orbit and small HUD presentation; the current executable still downsizes the 64 px master.
+- Orbital placement and local axial rotation transform the complete current Focus frame as one square quad. Runtime rotation never rewrites or rotates individual pixel clusters inside the sprite.
+- Normal combat draws no dark debug or readability circle over the Focus artwork. Any future bounds visualization must be restricted to an explicit debug mode.
+- Routine locomotion is code-driven deformation of one approved static sprite: quantized squash, stretch, whole-pixel vertical bob, and directional lean around a bottom-center anchor.
 - Hit response briefly widens and compresses the same sprite. Authored frame animation is reserved for state changes that cannot read through deformation alone.
 
 ### 31.3 Enemies
 
 - Warm internal cores contrast with cool player identity.
 - Families share shape grammar, not only palette.
+- Routine enemies use 48 × 48 production cells, specialists use 64 × 64 cells, and bosses use 128 × 128 cells. Occupied bounds remain smaller than cells and are normalized around bottom-center anchors.
 - Elite modifiers add visible parts: plates, rods, echo bells, or gravity rings.
 - Death effects collapse inward and fade quickly to preserve field information.
 
@@ -1187,7 +1208,16 @@ The game should look handcrafted rather than like generic retro nostalgia. Chara
 - Enemy danger uses red-orange and a consistent toothed or striped shape language.
 - Smoke and steam are translucent and cannot hide the player outline.
 
-### 31.5 Final-wave target
+### 31.5 Environment and interface
+
+- Assembled arena sectors keep approximately 70–75% of the walkable space dark and visually quiet; machinery, biome color, and architectural density concentrate around the perimeter.
+- Environment construction uses true top-down 32 × 32 primary modules and optional 16 × 16 detail modules without exposing a repetitive tile grid.
+- Crucible Foundry is the first modular environment vertical slice; its expansion breaks a tile-built wall shell to expose already-authored adjacent sectors and grid-aligned thresholds.
+- World materials and effects use irregular connected clusters rather than repeated circles or generic polygons.
+- Screen-space information renders at native resolution with pixel-art frames, icons, and aligned borders; the complete UI is never enlarged from the 640 × 360 world canvas.
+- Visual references are retained at [[assets/pixel-style-reference/cinderweave-whole-game-style-reference-v1.png]], [[assets/pixel-style-reference/crucible-foundry-reference-v1.png]], [[assets/pixel-style-reference/drowned-archive-reference-v1.png]], and [[assets/pixel-style-reference/glass-garden-reference-v1.png]].
+
+### 31.6 Final-wave target
 
 ![Final boss mockup](../assets/mockups/cinderweave-final-boss.png)
 
@@ -1568,18 +1598,9 @@ Co-op is high risk because material ownership, screen legibility, and Forge down
 
 ## 43. Open design questions
 
-The prototype must answer these before content lock:
+The prototype must resolve its discussion-gated choices before the affected systems reach content lock. All original Section 43 questions and later art, naming, content, UX, audio, platform, and production clarifications now live in the single answerable workbook at [[open-questions/OPEN_QUESTIONS]]. Supporting files belong in `open-questions/attachments/`.
 
-1. Is optional aim bias valuable, or does it create an expectation of full twin-stick control?
-2. Is six Foci the right simultaneous maximum once formulas average five sockets?
-3. Does dual-purpose Aether make collection satisfying or overly dominant?
-4. Is the 40% uncollected conversion forgiving enough without eliminating routing?
-5. Can temporary ice geometry support reliable navigation at horde density?
-6. Should Overload behavior belong only to chassis, or can Runes replace it?
-7. How much player reaction damage preserves consequence without recreating unfair-feeling self-deaths?
-8. Do Catalyst Wells improve movement variety or distract from material play?
-9. Is a full arena expansion at Surges 5 and 9 more legible than small topology changes every wave?
-10. How many Masterwork clues should be explicit before discovery loses its pleasure?
+The workbook contains current fixtures for context, but those fixtures are not accepted behavior until their entries are answered and propagated through the decision log, this specification, implementation, and verification records.
 
 ## 44. Deliverables and visual reference
 

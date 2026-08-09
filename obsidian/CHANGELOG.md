@@ -1,5 +1,81 @@
 # Changelog
 
+## 2026-08-05 — Answer audit and modular Crucible Foundry direction
+
+### Added
+
+- A dated readiness audit for the first 35 answered workbook entries, including no-input work packages, remaining dependencies, UI/UX boundaries, and the recommended piece-by-piece pixel conversion order.
+- A production-oriented Crucible Foundry prompt covering a true top-down modular tileset, nested expansion sectors, shattering wall transitions, floor-only material interaction, and required module families.
+
+### Changed
+
+- The workbook now reports a partially answered state and preserves the Foundry follow-ups under `CORE-09`, `ART-01`, `ART-07`, and `ART-08`.
+- Pixel production, asset pipeline, status, implementation matrix, and decision log now identify Crucible Foundry as the first modular pixel-environment vertical slice rather than a future replacement plate.
+- Status and decision routing now distinguish 35 Answered entries from 72 Unanswered entries and keep deferrals and roster-dependent answers gated.
+
+### Verification
+
+- Documentation links, answer counts, and the modular prompt record were reviewed. No runtime code or asset consumption changed, so the latest executable and render verification results remain unchanged.
+
+## 2026-08-04 — Centralized open-question workbook
+
+### Added
+
+- A dedicated `open-questions/` vault folder with one canonical [[open-questions/OPEN_QUESTIONS]] workbook and an `attachments/` location for user-supplied images, sketches, audio, spreadsheets, and other decision references.
+- Answer fields for the original ten gameplay gates plus currently unresolved Weaver identity, naming, pixel production, Formula, balance, arena, progression, UX, accessibility, audio, platform, technical, business, and post-launch choices.
+- Explicit answer states and a resolution protocol that separates an accepted answer from completed implementation.
+
+### Changed
+
+- Vault home, contributor routing, project status, GDD Section 43, implementation matrix, codebase map, decision log, root README, and repository routing now point to the canonical workbook.
+- `docs/OPEN_QUESTIONS.md` is now a compatibility redirect and contains no duplicate decisions.
+
+### Verification
+
+- Canonical question and attachment paths were checked, old active links were removed, and the unchanged executable state was preserved.
+- No question was answered and no prototype fixture was promoted to a decision.
+
+## 2026-08-04 — Pixel-art production standard
+
+### Added
+
+- Canonical [[docs/PIXEL_ART_PRODUCTION_STANDARD]] covering the 640 × 360 integer-scaled world target, native-resolution information UI, asset-family cells and occupied bounds, palette/cluster rules, motion policy, environment hierarchy, conversion workflow, and quality gates.
+- A whole-game style reference and separate Crucible Foundry, Drowned Archive, and Glass Garden pixel-art references under `assets/pixel-style-reference/`.
+
+### Changed
+
+- Pixel art is now the required final direction for every asset family; the current illustrated runtime families are explicitly transitional fallbacks during piece-by-piece conversion.
+- Weavers are identified as the next conversion family under a 96 × 96 cell and bottom-center-anchor contract.
+- The vault home, contributor rules, GDD, pipeline, implementation matrix, status, codebase map, and decision log now distinguish the accepted production destination from the currently executable hybrid renderer and assets.
+
+### Verification
+
+- Documentation and the four reference-image paths were checked. No runtime code or current asset consumption changed, so automated and render-smoke results remain unchanged.
+- Open gameplay questions remain unresolved.
+
+## 2026-08-04 — Pixel Focus bases and cast animation
+
+### Added
+
+- A nearest-filtered 10 × 1 pixel Focus base strip with ten 64 × 64 runtime cells.
+- Ten named six-frame cast strips, each using six 64 × 64 cells in left-to-right playback order.
+- A shared Focus animation state that drives both the orbiting device and its HUD icon on every successful cast.
+
+### Changed
+
+- Focus drawing now transforms the complete active frame as one square quad, preserving the existing player orbit and local axial rotation without synthesizing rotated pixel frames.
+- Ordinary casts play frames 1–6 once and return to base; Beam holds frame 6 until its persistent 0.44-second visual ends.
+- The prior painted Focus atlas remains a safe base fallback, while missing cast strips fall back to the corresponding pixel base cell.
+- Removed the legacy dark orbit ring that was drawn over each Focus sprite; the procedural shape remains only as a missing-asset fallback.
+
+### Verified
+
+- All eleven supplied sheets passed their fixed-size contracts: one 640 × 64 base strip and ten 384 × 64 cast strips.
+- Automated Love2D checks passed base/cast atlas counts, ordinary one-shot playback, Beam final-frame holding, and all prior gameplay coverage.
+- The combat render smoke passed and was visually inspected for pixel Focus orbit/HUD rendering and preserved whole-quad rotation.
+- The post-removal combat capture was inspected to confirm that orbiting Focus artwork is no longer crossed by a dark circular overlay.
+- Open design questions remain unchanged.
+
 ## 2026-08-02 — Installed Rune fusion and Satchel sales
 
 ### Added

@@ -7,7 +7,8 @@ Before changing code:
 1. Read `obsidian/STATUS.md` from the project root.
 2. Read the relevant row in `obsidian/docs/IMPLEMENTATION_MATRIX.md`.
 3. Consult `obsidian/docs/CINDERWEAVE_GAME_DESIGN_SPEC.md` for intended behavior.
-4. Check `obsidian/docs/OPEN_QUESTIONS.md`. Do not resolve or silently encode any deferred question without user discussion.
+4. Check `obsidian/open-questions/OPEN_QUESTIONS.md`. Do not resolve or silently encode any deferred question without user discussion.
+5. Before visual asset or renderer work, read `obsidian/docs/PIXEL_ART_PRODUCTION_STANDARD.md` and `obsidian/docs/ART_ASSET_PIPELINE.md`.
 
 After changing code:
 
@@ -21,8 +22,9 @@ Project constraints:
 
 - Love2D 11.5 is the runtime target.
 - Runtime sprite production is authorized as of 2026-08-01. Preserve procedural fallbacks, telegraph shapes, and the canonical accessibility color language when adding or replacing assets.
+- Pixel art is the required final direction for every visual asset family. Convert piece by piece, preserve the prior fallback until verification passes, and never report the accepted 640 × 360 world target as executable before its renderer is integrated and tested.
 - Keep content data-driven in `src/data.lua`.
 - Keep formula evaluation deterministic and bounded.
 - Keep enemy danger red-orange and player identity cool/teal by default.
 - Never mark a GDD target complete merely because a representative prototype exists.
-- Section 43 questions remain discussion-gated.
+- Every unanswered entry in `obsidian/open-questions/OPEN_QUESTIONS.md` remains discussion-gated.

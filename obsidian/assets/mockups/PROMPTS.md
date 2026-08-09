@@ -61,3 +61,65 @@ Constraints: original game only; no potato character, no gothic vampire imagery,
 Avoid: screen-filling white bloom, indistinguishable particle soup, tiny unreadable HUD copy, photorealism, isometric strategy-game view, excessive gore.
 ```
 
+## 4. Crucible Foundry modular top-down pixel concept and tileset
+
+Status: **production-direction prompt; generated output must still be manually cleaned and normalized before runtime use**
+
+```text
+Use case: pixel-art environment concept and modular tileset design for an original Love2D game
+Project: Cinderweave
+Arena: Crucible Foundry
+
+Create a production-oriented concept sheet for the Crucible Foundry, a modular expanding arena for a top-down pixel-art alchemical horde roguelite. This must establish how the arena looks when assembled and how its reusable tiles connect. The existing pseudo-isometric single-image arena is obsolete; do not imitate its projection or composition.
+
+CAMERA AND PIXEL STANDARD
+- Use a true orthographic top-down camera: the camera looks straight down at the floor at 90 degrees.
+- Keep every floor edge, wall segment, doorway, machine footprint, and expansion seam aligned to one consistent square grid.
+- No isometric diamonds, diagonal isometric grid, three-quarter camera, perspective convergence, horizon, cinematic angle, or visible side-wall facades.
+- Use deliberate handcrafted pixel clusters, hard square pixels, nearest-neighbor presentation, no antialiasing, no painterly downsampling, and no fake pixelation filter.
+- Design for a 640 × 360 internal gameplay viewport, but make the assembled arena visibly larger than one viewport.
+- Use 32 × 32 primary environment modules with optional 16 × 16 detail submodules. Never change pixel density between pieces.
+
+VISUAL IDENTITY
+- Original occult-industrial foundry built from soot-black iron, dark charcoal refractory stone, aged brass pressure fittings, dim cyan alchemical lamps, ember-orange furnace cores, and sparse pale steel highlights.
+- Lean toward systemic environmental readability and material interaction rather than ornate decoration.
+- Use a restrained shared palette, near-black one-pixel outlines, selective two-pixel shadow-side mass, compact three-value material ramps, and small luminous accent ramps.
+- Keep floor values dark and quiet so characters, projectiles, pickups, telegraphs, Water, Brine, Oil, Fire, Metal Dust, and Steam remain readable above it.
+- Preserve approximately 70–75% quiet traversable floor. Concentrate machinery, pipes, furnaces, vents, pistons, rails, and colored light near walls and sector boundaries.
+
+MODULAR EXPANSION DESIGN
+- Show three nested gameplay stages made from the same kit: a compact starting crucible, a middle foundry sector, and a larger outer pressure-ring sector.
+- The player begins inside the smallest enclosed sector. At expansion events, the current wall shell fractures and collapses, revealing already-built modular floor sectors and grid-aligned connecting thresholds outside it.
+- Expansion must look mechanically believable: broken wall caps, cracked threshold tiles, retracting brass braces, shattered refractory blocks, released steam, and small debris expose the next sector without changing camera, tile scale, or projection.
+- Newly revealed sectors must connect cleanly to the existing floor and provide multiple broad movement loops rather than narrow maze corridors.
+- Walls are structural boundaries and visual set dressing. Gameplay material reactions occur on floor tiles, floor channels, vents, and placed machinery—not on vertical wall surfaces.
+
+CONCEPT-SHEET DELIVERABLES
+1. One large assembled top-down arena preview showing the starting core and the outlines of two unlockable outer sectors.
+2. A small three-step expansion diagram: CLOSED, WALL BREAK, EXPANDED. Use visual separation only; avoid written labels if the generator cannot render exact text.
+3. A clean modular kit arranged separately from the arena preview, including:
+   - 6–10 quiet floor variations;
+   - floor edge and transition tiles;
+   - straight walls, end caps, inner corners, outer corners, T-junctions, and cross-junctions;
+   - closed gate, open threshold, cracked threshold, and broken-wall transitions;
+   - intact, damaged, and shattered versions of the expansion wall;
+   - oil gutter, Water/Brine channel, Metal Dust seam, drain, pressure vent, floor grate, and hazard socket tiles;
+   - modular furnaces, boilers, piston banks, pipe clusters, brass tanks, winches, and cyan alchemical lamps in compact footprints;
+   - sparse cosmetic debris and scorch decals that do not hide the navigation grid.
+4. Demonstrate seamless joins and consistent edge rules. Each module must look reusable in different layouts rather than painted for one exact screenshot.
+
+COMPOSITION AND READABILITY
+- Keep the central combat spaces broad, dark, and visually calm.
+- Use perimeter machinery and expansion thresholds to create orientation landmarks at north, east, south, and west without filling the floor with noise.
+- Make walkable floor, solid walls, breakable expansion walls, open thresholds, decorative machinery, and material channels distinguishable by silhouette and value before color.
+- Reserve red-orange for hostile danger and active heat. Reserve teal/cyan for player-readable alchemy and neutral machinery guidance. Do not prepaint enemy telegraphs or active combat hazards into the base tiles.
+- Lighting may use restrained hard-edged pixel glow, but it must not blur pixel clusters or brighten the quiet combat floor excessively.
+
+OUTPUT
+- Produce an original high-resolution concept sheet that preserves exact source pixels when enlarged.
+- No UI, HUD, characters, enemies, pickups, damage numbers, logos, text blocks, watermark, or mock game screenshot frame.
+- This is environment-production guidance, not a finished single background plate. Favor clear modular construction over cinematic beauty.
+
+AVOID
+Pseudo-isometric view, top-down three-quarter view, diamond tiles, perspective walls, visible wall fronts, one monolithic rectangular background, radial decorative mandalas, ornate filigree across the walkable floor, noisy repeated tile patterns, realistic rendering, painterly brushwork, smooth gradients, blurry bloom, fractional pixel scaling, mismatched tile sizes, narrow maze corridors, baked-in material reactions, and direct visual copying of any existing game.
+```

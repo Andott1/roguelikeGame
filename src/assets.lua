@@ -12,11 +12,12 @@ local function loadImage(path, repeatable)
   return image
 end
 
-local function loadAtlas(path, columns, rows)
+local function loadAtlas(path, columns, rows, filter)
   if not love.filesystem.getInfo(path) then return nil end
   local ok, image = pcall(love.graphics.newImage, path)
   if not ok or not image then return nil end
-  image:setFilter("linear", "linear", 4)
+  filter=filter or "linear"
+  image:setFilter(filter,filter,filter=="nearest" and 1 or 4)
   local cellWidth = image:getWidth() / columns
   local cellHeight = image:getHeight() / rows
   local quads = {}
@@ -32,7 +33,21 @@ function Assets.new()
   local self=setmetatable({},Assets)
   self.weavers=loadAtlas("game_assets/sprites/weavers.png",4,2)
   self.enemies=loadAtlas("game_assets/sprites/enemies.png",4,3)
-  self.foci=loadAtlas("game_assets/sprites/foci.png",5,2)
+  local pixelFoci=loadAtlas("game_assets/sprites/focus/FocusBase_Sheet.png",10,1,"nearest")
+  self.foci=pixelFoci or loadAtlas("game_assets/sprites/foci.png",5,2)
+  self.focusPixelArt=pixelFoci~=nil
+  self.focusCasts={
+    surveyor=loadAtlas("game_assets/sprites/focus/FocusBaseCast_SurveyorLens.png",6,1,"nearest"),
+    coil=loadAtlas("game_assets/sprites/focus/FocusBaseCast_CrucibleCoil.png",6,1,"nearest"),
+    bell=loadAtlas("game_assets/sprites/focus/FocusBaseCast_PilgrimBell.png",6,1,"nearest"),
+    needle_engine=loadAtlas("game_assets/sprites/focus/FocusBaseCast_NeedleEngine.png",6,1,"nearest"),
+    mortar_reliquary=loadAtlas("game_assets/sprites/focus/FocusBaseCast_MortarReliquary.png",6,1,"nearest"),
+    mirror=loadAtlas("game_assets/sprites/focus/FocusBaseCast_MirrorSpindle.png",6,1,"nearest"),
+    shield=loadAtlas("game_assets/sprites/focus/FocusBaseCast_GravenShield.png",6,1,"nearest"),
+    maw=loadAtlas("game_assets/sprites/focus/FocusBaseCast_MawLantern.png",6,1,"nearest"),
+    orrery=loadAtlas("game_assets/sprites/focus/FocusBaseCast_VolatileOrrery.png",6,1,"nearest"),
+    choir=loadAtlas("game_assets/sprites/focus/FocusBaseCast_RootedChoir.png",6,1,"nearest"),
+  }
   self.specialistsBosses=loadAtlas("game_assets/sprites/specialists-bosses.png",4,2)
   self.effects=loadAtlas("game_assets/vfx/effects.png",4,2)
   self.impacts=loadAtlas("game_assets/vfx/impacts.png",4,2)
@@ -56,6 +71,8 @@ function Assets.new()
   self.materialFieldIndex={water=1,brine=2,acid=3,oil=4,resin=4,fire=5,ice=6,steam=7,metal=8}
   self.fieldStatusIndex={player=1,elite=2,wet=3,frozen=4,acid=5,hostile=6,warning=7,target=8}
   self.ready=self.weavers~=nil and self.enemies~=nil and self.effects~=nil
+  self.focusAnimationReady=self.focusPixelArt
+  for id in pairs(self.focusIndex) do self.focusAnimationReady=self.focusAnimationReady and self.focusCasts[id]~=nil end
   self.environmentReady=self.arenas.foundry~=nil and self.arenas.archive~=nil and self.arenas.garden~=nil and self.menuBackdrop~=nil and self.uiTexture~=nil and self.impacts~=nil and self.combatFeedback~=nil and self.materialFields~=nil and self.fieldStatus~=nil and self.foci~=nil and self.specialistsBosses~=nil
   return self
 end
@@ -93,12 +110,21 @@ function Assets:drawEnemy(id,x,y,size,alpha,flip,scaleX,scaleY,rotation)
   return self:drawAtlas(self.enemies,self.enemyIndex[id],x,y,size,rotation,alpha,flip,scaleX,scaleY)
 end
 
-function Assets:drawFocus(id,x,y,size,alpha,rotation)
-  local index=self.focusIndex[id]
-  if not self.foci or not self.foci.quads[index] then return false end
+function Assets:drawFocus(id,x,y,size,alpha,rotation,castFrame)
+  local atlas,index=self.foci,self.focusIndex[id]
+  local cast=self.focusCasts and self.focusCasts[id]
+  if cast and castFrame then
+    atlas=cast
+    index=math.max(1,math.min(#cast.quads,math.floor(castFrame)))
+  end
+  if not atlas or not atlas.quads[index] then return false end
   love.graphics.setColor(1,1,1,alpha or 1)
-  local scale=size/self.foci.cellWidth
-  love.graphics.draw(self.foci.image,self.foci.quads[index],x,y,rotation or 0,scale,scale,self.foci.cellWidth/2,self.foci.cellHeight/2)
+  local scale=size/atlas.cellWidth
+  love.graphics.push()
+  love.graphics.translate(x,y)
+  love.graphics.rotate(rotation or 0)
+  love.graphics.draw(atlas.image,atlas.quads[index],0,0,0,scale,scale,atlas.cellWidth/2,atlas.cellHeight/2)
+  love.graphics.pop()
   return true
 end
 

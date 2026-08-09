@@ -1,6 +1,6 @@
 ---
 type: decision-log
-updated: 2026-08-01
+updated: 2026-08-05
 tags:
   - decisions
   - source-of-truth
@@ -34,6 +34,24 @@ tags:
 - **Reason:** Explicit user direction, using Brotato's visible production principle as the reference for animation economy rather than copying its characters or assets.
 - **Consequence:** Locomotion strips are not a production requirement. Every routine character atlas keeps a bottom-center anchor; `src/assets.lua` supports independent X/Y scale, and `src/combat.lua` owns deformation timing. Authored frames are reserved for materially different states.
 
+### 2026-08-04 — Pixel art is the final asset direction
+
+- **Decision:** Convert every final visual asset family to deliberate pixel art piece by piece. Use a fixed 640 × 360 integer-scaled gameplay world, keep information-heavy UI at native framebuffer resolution, and follow the family scale, occupied-bounds, palette, anchor, motion, environment, and quality contracts in [[docs/PIXEL_ART_PRODUCTION_STANDARD]].
+- **Reason:** Explicit user direction after reviewing the Focus conversion, reference-game lessons, resolution options, sprite scale relationships, and generated whole-game/arena references.
+- **Consequence:** The current illustrated Weavers, enemies, specialists, bosses, arenas, effects, workshop, and UI surfaces are transitional fallbacks rather than final art. The ten 64 × 64 Focus bases and cast strips remain detailed masters; a separate 32 × 32 combat LOD is planned. Weavers are the next conversion family and use 96 × 96 production cells. Static-sprite deformation remains, but strict-grid subjects target whole-pixel placement and quantized poses. No gameplay question in [[open-questions/OPEN_QUESTIONS]] is resolved by this art decision.
+
+### 2026-08-05 — First open-question answer batch triaged
+
+- **Decision:** Preserve 35 marked answers across `CORE-*`, `CHAR-*`, and `ART-*` and classify them by implementation readiness. Explicit `Use project judgment` answers authorize project-selected production values; answers that defer work or depend on an unfinished roster remain gated.
+- **Reason:** User requested that the answer audit, implementation suggestions, dependencies, and pixel/UI priorities become part of the canonical workbook.
+- **Consequence:** Renderer separation, native-resolution UI, nine-slice infrastructure, Weaver animation plumbing, art-production rules, selected gameplay clarity changes, and the one-arena vertical slice can proceed without another broad approval. The runtime is not reported as matching these decisions until each affected change is implemented and verified. See [[open-questions/OPEN_QUESTIONS#Answer audit and implementation readiness — 2026-08-05]].
+
+### 2026-08-05 — Crucible Foundry becomes a modular top-down vertical slice
+
+- **Decision:** Replace the target Foundry presentation from a pseudo-isometric single-image plate to a true orthographic top-down modular tileset. Use Crucible Foundry as the temporary single playable arena and first pixel-environment vertical slice.
+- **Reason:** A single perspective plate conflicts with staged arena expansion and reusable production. Modular sectors allow wall shattering to reveal additional arena space without changing projection or pixel density.
+- **Consequence:** Use 32 × 32 primary and optional 16 × 16 detail modules for floors, walls, thresholds, machinery, and expansion transitions. The assembled arena is larger than the 640 × 360 viewport. Perimeter response may be animated and cosmetic, while gameplay material simulation remains floor-bound. Retain the painted runtime plate until the modular replacement passes verification.
+
 ### 2026-08-01 — Obsidian source of truth
 
 - **Decision:** The project documentation is maintained as an Obsidian source of truth.
@@ -46,12 +64,18 @@ tags:
 - **Reason:** Explicit user direction before further core changes.
 - **Consequence:** Canonical notes, verification records, mockup attachments, and `.obsidian` configuration live under `obsidian/`. Root-level documentation links route into that directory.
 
+### 2026-08-04 — Centralized answerable question workbook
+
+- **Decision:** Maintain every unresolved clarification in `open-questions/OPEN_QUESTIONS.md` and accept supporting user references under `open-questions/attachments/`.
+- **Reason:** Explicit user direction to answer decisions directly in one dedicated Markdown file and attach images or other reference files beside it.
+- **Consequence:** The workbook consolidates the original Section 43 gameplay gates with unresolved art, character, naming, Formula, balance, world, progression, UX, audio, platform, and release choices. `docs/OPEN_QUESTIONS.md` is only a compatibility redirect. Contributors must check the workbook before affected implementation, preserve user answers and attachments, and propagate accepted answers through this decision log, the GDD, implementation, and verification records.
+
 ### 2026-08-01 — Open questions remain unresolved
 
 - **Decision:** Section 43 questions are not answered during initial implementation.
 - **Reason:** Explicit user direction.
-- **Consequence:** Current values are fixtures. See [[docs/OPEN_QUESTIONS]].
+- **Consequence:** Current values are fixtures. See [[open-questions/OPEN_QUESTIONS]].
 
 ## Pending decisions
 
-All entries in [[docs/OPEN_QUESTIONS]].
+All Unanswered, Deferred, dependency-blocked, or incompletely specified entries in [[open-questions/OPEN_QUESTIONS]]. Answered and delegated entries remain pending implementation until executable behavior and verification agree.

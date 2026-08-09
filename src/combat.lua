@@ -66,6 +66,27 @@ function Combat:refreshFoci()
   end
 end
 
+function Combat:beginFocusCastAnimation(focus,form)
+  focus.castAnimationTime=0
+  focus.castFrame=1
+  focus.castBeam=form=="beam"
+end
+
+function Combat:updateFocusCastAnimations(dt)
+  for _,focus in ipairs(self.run.foci) do
+    if focus.castAnimationTime then
+      focus.castAnimationTime=focus.castAnimationTime+dt
+      focus.castFrame=math.min(C.focusCastFrames,math.floor(focus.castAnimationTime/C.focusCastFrameTime)+1)
+      local duration=focus.castBeam and C.focusBeamVisualTime or C.focusCastFrames*C.focusCastFrameTime
+      if focus.castAnimationTime>=duration then
+        focus.castAnimationTime=nil
+        focus.castFrame=nil
+        focus.castBeam=nil
+      end
+    end
+  end
+end
+
 function Combat:startWave(wave)
   self.run.wave = wave
   self.elapsed = 0
@@ -301,6 +322,7 @@ function Combat:castFocus(focus,index,target)
   self:effectBurst("cast",p.x,p.y,42,0.18)
   self:combatBurst("focus_charge",p.x,p.y,58,0.20,self.elapsed*0.4)
   focus.castPulse=1
+  self:beginFocusCastAnimation(focus,compiled.form)
   self:addShake(0.055)
   self:addFlash(C.colors.teal,0.08)
   local tx,ty=target and target.x or p.aimX,target and target.y or p.aimY
@@ -334,7 +356,7 @@ function Combat:executeAction(x,y,tx,ty,compiled,focusIndex,repeatIndex)
     for _,e in ipairs(self.enemies) do
       if e.hp>0 and U.pointSegmentDistance(e.x,e.y,x,y,ex,ey)<e.radius+8*area then self:damageEnemy(e,compiled.damage,focusIndex,compiled.element,x,y,compiled) end
     end
-    self.particles[#self.particles+1]={kind="line",x=x,y=y,x2=ex,y2=ey,life=0.14,maxLife=0.14,color=self:elementColor(compiled.element),width=8*area}
+    self.particles[#self.particles+1]={kind="line",x=x,y=y,x2=ex,y2=ey,life=C.focusBeamVisualTime,maxLife=C.focusBeamVisualTime,color=self:elementColor(compiled.element),width=8*area}
     self:applyUtilities(x,y,compiled.utilities,focusIndex,compiled)
   elseif form=="utility" then
     self:applyUtilities(x,y,compiled.utilities,focusIndex,compiled)
@@ -764,6 +786,8 @@ function Combat:updateTelegraphs(dt)
     if t.time<=0 then
       if t.effect=="overload" then
         local focus=self.run.foci[t.focusIndex]
+        local overloadForm=focus.compiled and focus.compiled.trigger=="on_overload" and focus.compiled.payload.form or "pulse"
+        self:beginFocusCastAnimation(focus,overloadForm)
         if focus.id=="shield" then self.run.player.ward=math.min(self.run.player.maxWard,self.run.player.ward+22)
         elseif focus.id=="coil" then self:areaAction(t.x,t.y,t.radius,12,"storm",t.focusIndex,{utilities={},reactionPower=1.2,area=1})
         elseif focus.id=="orrery" then self.materials:deposit(t.x,t.y,"fire",0.75,"player",t.radius)
@@ -863,6 +887,7 @@ function Combat:updateEffects(dt)
   self.shakeClock=(self.shakeClock or 0)+dt
   self.hitShakeCooldown=math.max(0,(self.hitShakeCooldown or 0)-dt)
   self.flash=math.max(0,(self.flash or 0)-dt*4.8)
+  self:updateFocusCastAnimations(dt)
   for _,focus in ipairs(self.run.foci) do focus.castPulse=math.max(0,(focus.castPulse or 0)-dt*5.5) end
   for i=#self.particles,1,-1 do local p=self.particles[i]; p.life=p.life-dt; if p.life<=0 then table.remove(self.particles,i) end end
   for i=#self.floaters,1,-1 do local f=self.floaters[i]; f.life=f.life-dt; f.y=f.y-dt*18; if f.life<=0 then table.remove(self.floaters,i) end end
@@ -1004,9 +1029,8 @@ function Combat:drawPlayer()
       local pulse=readySoon and (1-focus.cooldown/0.24) or focus.castPulse
       self.game.assets:drawCombatEffect("focus_charge",x,y,34+pulse*20,-self.elapsed*2.2,pulse*0.42*(self.game.profile.settings.playerEffects or 0.72))
     end
-    local focusDrawn=self.game.assets and self.game.assets:drawFocus(focus.id,x,y,25,focusAlpha,-angle*0.08)
+    local focusDrawn=self.game.assets and self.game.assets:drawFocus(focus.id,x,y,25,focusAlpha,-angle*0.08,focus.castFrame)
     if not focusDrawn then UI.setColor(Data.foci[focus.id].color,focusAlpha); love.graphics.circle("fill",x,y,6) end
-    UI.setColor(C.colors.background,0.82); love.graphics.circle("line",x,y,9)
   end
 end
 
@@ -1208,7 +1232,7 @@ function Combat:drawHUD()
     local f=self.run.foci[i]
     if f then
       local iconAlpha=f.overload>0 and 0.35 or 1
-      local iconDrawn=self.game.assets and self.game.assets:drawFocus(f.id,x,C.virtualHeight-39,31,iconAlpha,self.elapsed*0.06+i*0.12)
+      local iconDrawn=self.game.assets and self.game.assets:drawFocus(f.id,x,C.virtualHeight-39,31,iconAlpha,self.elapsed*0.06+i*0.12,f.castFrame)
       if not iconDrawn then UI.setColor(Data.foci[f.id].color,iconAlpha); love.graphics.circle("fill",x,C.virtualHeight-39,12) end
       local fd=Data.foci[f.id]
       UI.setColor(C.colors.brassLight); love.graphics.arc("line","open",x,C.virtualHeight-39,17,-math.pi/2,-math.pi/2+math.pi*2*U.clamp(f.mana/fd.reservoir,0,1))

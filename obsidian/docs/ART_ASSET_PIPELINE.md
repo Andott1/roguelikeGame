@@ -1,7 +1,7 @@
 ---
 type: art-pipeline
-status: material-status-integrated-pass
-updated: 2026-08-02
+status: staged-pixel-conversion
+updated: 2026-08-05
 tags:
   - art
   - implementation
@@ -12,9 +12,24 @@ tags:
 
 ## Scope
 
-The current illustrated pass covers all eight playable Weavers, all twelve current routine enemies, all ten Focus devices, all five current specialists, all three final bosses, all three arenas, the shared workshop, a repeatable UI surface, and forty additive effect cells. Characters intentionally use one static cutout per identity. Runtime deformation supplies idle, locomotion, facing, and hit response; dedicated additive art supplies attacks, impacts, auras, materials, ground warnings, player/elite markers, and status feedback. Frame strips remain reserved for materially different cast, death, transformation, or boss states. The Forge retains a distinct procedural symbol vocabulary for Runes because those symbols communicate grammar rather than character identity.
+Pixel art is now the required final style for every asset family. The conversion proceeds piece by piece under [[docs/PIXEL_ART_PRODUCTION_STANDARD]], with the preceding illustrated asset retained as a safe fallback until its pixel replacement is integrated and verified. The current hybrid build is a migration state, not the destination.
+
+The staged conversion began with all ten Focus devices. Foci now use a nearest-filtered ten-cell 64 px base strip plus one named six-frame, 64 px cast strip per identity. Weavers are the next planned character family. Routine enemies, specialists, bosses, arenas, the workshop, UI surface, and forty additive effect cells retain the preceding illustrated pass until converted individually. Character deformation still supplies idle, locomotion, facing, and hit response; dedicated art supplies attacks, impacts, auras, materials, ground warnings, player/elite markers, and status feedback. The Forge retains a procedural symbol vocabulary for Runes because those symbols communicate grammar rather than subject identity.
 
 The procedural shape renderer remains a supported fallback. Thin circle/line/cone boundaries remain secondary danger geometry, while raster decals are the primary material, status, ownership, and warning language.
+
+## Accepted production target
+
+- Gameplay world: fixed 640 × 360 pixel canvas, integer-scaled with nearest sampling.
+- Information UI: separate native-resolution framebuffer layer; never enlarge all text and tooltips from the world canvas.
+- Weaver production cell: 96 × 96 with a typical 52–64 px occupied height and bottom-center anchor.
+- Focus production: retain 64 × 64 master/UI art and later author a manually cleaned 32 × 32 combat LOD with 18–24 px occupied content.
+- Routine enemies: 48 × 48; specialists: 64 × 64; bosses: 128 × 128.
+- Strict subjects snap final draw positions to whole world pixels and use horizontal flip plus quantized deformation.
+- Foci and expressive effects may transform the complete current frame continuously without rewriting source clusters.
+- Environments keep approximately 70–75% of their center quiet and concentrate biome machinery and colored lighting around the perimeter.
+
+The current renderer still draws the 1280 × 720 virtual layout directly into the native framebuffer. The target above is documented but not executable yet.
 
 ## Production atlases
 
@@ -22,7 +37,9 @@ The procedural shape renderer remains a supported fallback. Thin circle/line/con
 |---|---:|---|---|
 | `game_assets/sprites/weavers.png` | 4 × 2, 256 px cells | Alpha | Eight Weavers |
 | `game_assets/sprites/enemies.png` | 4 × 3, 256 px cells | Alpha | Twelve routine enemies |
-| `game_assets/sprites/foci.png` | 5 × 2 | Alpha | Ten Focus devices |
+| `game_assets/sprites/focus/FocusBase_Sheet.png` | 10 × 1, 64 px | Alpha, nearest | Ten Focus base sprites in executable order |
+| `game_assets/sprites/focus/FocusBaseCast_*.png` | 6 × 1, 64 px each | Alpha, nearest | Ten named six-frame Focus cast animations |
+| `game_assets/sprites/foci.png` | 5 × 2 | Alpha, linear | Superseded painted Focus fallback |
 | `game_assets/sprites/specialists-bosses.png` | 4 × 2 | Alpha | Five specialists and three final bosses |
 | `game_assets/vfx/effects.png` | 4 × 2, 256 px cells | Additive | Needle, Ember, Frost, Storm, Acid, Brine, Overload, Aether |
 | `game_assets/vfx/impacts.png` | 4 × 2 | Additive | Cast, impact, Ward, steam/rime, acid, Force, danger, Masterwork |
@@ -40,7 +57,34 @@ The procedural shape renderer remains a supported fallback. Thin circle/line/con
 | `game_assets/ui/workshop-backdrop.png` | 1,672 × 941 | Title, setup, Forge, result, Codex, and settings backdrop |
 | `game_assets/ui/iron-texture.png` | 1,254 × 1,254 | Repeatable hammered-iron panel/button surface |
 
-Generated sources are retained under `game_assets/source/`. Files prefixed `v1-painterly-` preserve the superseded detailed first pass. `src/assets.lua` owns loading, atlas maps, independent X/Y scaling, draw helpers, and graceful fallback behavior.
+Generated sources are retained under `game_assets/source/`. Files prefixed `v1-painterly-` preserve the superseded detailed first pass. `src/assets.lua` owns atlas loading, fixed Focus name maps, nearest filtering, whole-quad Focus transforms, draw helpers, and graceful fallback behavior.
+
+## Pixel style references
+
+The following vault images establish palette, cluster density, gameplay scale, quiet-center composition, and biome hierarchy. They are references rather than runtime-ready tilemaps or exact 640 × 360 plates.
+
+- [[assets/pixel-style-reference/cinderweave-whole-game-style-reference-v1.png|Whole-game style reference]]
+- [[assets/pixel-style-reference/crucible-foundry-reference-v1.png|Crucible Foundry reference]]
+- [[assets/pixel-style-reference/drowned-archive-reference-v1.png|Drowned Archive reference]]
+- [[assets/pixel-style-reference/glass-garden-reference-v1.png|Glass Garden reference]]
+
+## Crucible Foundry modular environment contract
+
+Crucible Foundry is the first pixel-environment vertical slice. The production replacement is a true orthographic top-down modular tileset, not another single pseudo-isometric RGB plate. Use 32 × 32 primary floor, wall, trim, threshold, machine, and expansion-transition modules with optional 16 × 16 detail modules. The assembled fixed-dimension arena is larger than the 640 × 360 viewport.
+
+Expansion reveals prebuilt tile sectors by shattering the active wall shell and exposing grid-aligned thresholds. Perimeter machines may animate and react cosmetically; gameplay materials remain floor-bound. Keep the current illustrated Foundry plate as a runtime fallback until the modular replacement passes join, collision, scale, dense-combat, and expansion smoke tests.
+
+The canonical generator brief is [[assets/mockups/PROMPTS#4. Crucible Foundry modular top-down pixel concept and tileset]].
+
+## Pixel Focus animation contract
+
+- `FocusBase_Sheet.png` is exactly 640 × 64: ten 64 × 64 cells ordered Surveyor Lens, Crucible Coil, Pilgrim Bell, Needle Engine, Mortar Reliquary, Mirror Spindle, Graven Shield, Maw Lantern, Volatile Orrery, Rooted Choir.
+- Every `FocusBaseCast_FociName.png` is exactly 384 × 64: six 64 × 64 frames read left to right.
+- Any successful Attack or Support cast restarts the matching strip on frame 1. The strip is one-shot and returns to the base cell after frame 6.
+- Beam uses the same one-shot progression, then holds frame 6 until the persistent 0.44-second beam visual ends.
+- The orbiting Focus and its combat-HUD icon use the same current frame.
+- The current 64 × 64 cell is drawn unchanged inside one transformed square quad. Orbital translation and local axial rotation apply to that complete quad; the runtime does not synthesize rotated pixel frames or edit clusters.
+- If the base strip is missing, the loader uses `sprites/foci.png`. If an individual cast strip is missing, that Focus remains on its base sprite while casting.
 
 ## Runtime deformation model
 
@@ -55,7 +99,8 @@ Generated sources are retained under `game_assets/source/`. Files prefixed `v1-p
 ## Generation method
 
 - Built-in image generation—not a local generation CLI—was used for every current source sheet and illustrated plate. The static-cutout prompts specify chunky outlines, flat two-step shading, oversized identity reads, generous padding, and an original occult-industrial language.
-- Characters, enemies, Foci, specialists, and bosses were generated on a uniform `#00ff00` background, converted to alpha with `remove_chroma_key.py --auto-key border --soft-matte --transparent-threshold 12 --opaque-threshold 220 --despill`, and checked for transparent corners and plausible coverage.
+- The ten pixel Focus bases and cast strips were supplied as already normalized transparent 64 px cells and validated in place; no rescaling or frame repacking was applied during integration.
+- Characters, enemies, the legacy painted Foci, specialists, and bosses were generated on a uniform `#00ff00` background, converted to alpha with `remove_chroma_key.py --auto-key border --soft-matte --transparent-threshold 12 --opaque-threshold 220 --despill`, and checked for transparent corners and plausible coverage.
 - Weaver and routine-enemy frames were converted to whole horizontal strips, normalized with the game-studio shared-scale/bottom-center script, repacked into fixed 256 px atlas cells, and stripped of tiny disconnected matte artifacts. The Focus and specialist/boss sheets retain their generated grid proportions and are sliced directly at runtime.
 - All five effects sheets use pure black outer regions, bold cartoon geometry, and additive rendering.
 - Arena and workshop plates were generated directly as RGB backgrounds with deliberately quiet tactical centers. The UI texture is a seamless-looking RGB surface repeated through Love2D quads.
@@ -63,46 +108,48 @@ Generated sources are retained under `game_assets/source/`. Files prefixed `v1-p
 
 ## Prompt records
 
-### Weaver atlas — final v2 prompt spec
+The painted prompt records below are retained for provenance, subject identity, atlas order, and fallback regeneration. They are superseded as final rendering instructions by [[docs/PIXEL_ART_PRODUCTION_STANDARD]]. Future replacements must preserve the identities and ordering while using deliberate source pixels, accepted cell sizes, occupied bounds, palette limits, and nearest-filtered runtime presentation.
+
+### Legacy painted Weaver atlas — retained v2 prompt
 
 Create exactly eight original chunky occult-industrial Weaver cutouts in a strict 4 × 2 atlas, ordered Mara, Ivo, Sen, Orra, Pell, Vey, Kest, Nera. Use the v1 sheet only for identity and order. Preserve each mask, prop, and accent while changing the rendering to simple hand-painted cartoon sprites with thick near-black outlines, flat colors, restrained two-step shading, oversized readable masks, compact round proportions, tiny limbs, and minimal surface detail. All figures share one top-down three-quarter camera, visual mass, generous cell padding, and a bottom-center foot anchor. Use a perfectly uniform `#00ff00` chroma background with no shadows, floor, gradients, text, UI, borders, scenery, extra figures, or cross-cell bleed. The result must remain readable at 48 px and be suitable for code-driven squash and stretch. It must be an original design, not a copy of another game's characters.
 
-### Routine-enemy atlas — final v2 prompt spec
+### Legacy painted routine-enemy atlas — retained v2 prompt
 
 Create exactly twelve original chunky occult-industrial enemy cutouts in a strict 4 × 3 atlas in executable order: Ashling, Brass Mite, Wickrunner, Silt Bearer, Rivet Guard, Bell Husk, Acid Scribe, Rime Crawler, Dust Moth, Steam Wraith, Glass Hound, Ledger Thief. Use the v1 sheet only for tactical identity and order. Render simple cartoon game sprites with thick near-black outlines, flat colors, limited two-step shading, enlarged cores/faces, compact proportions, and minimal surface detail. Default to charcoal bodies and warm orange cores, with restrained brass, cyan, acid, ice, and magenta accents. Preserve strongly different silhouette classes, a shared top-down three-quarter camera, generous padding, and bottom-center anchors. Use a perfectly uniform `#00ff00` chroma background with no shadows, floor, gradients, text, UI, borders, scenery, extra creatures, or cross-cell bleed. The result must read at 40 px and support code-driven deformation.
 
-### Effects atlas — final v2 prompt spec
+### Legacy painted effects atlas — retained v2 prompt
 
 Create exactly eight original isolated effects in a strict 4 × 2 atlas on perfectly flat pure black: teal Needle, orange Ember ring, pale-blue Frost shatter, electric-blue Storm burst, acid-green splash, cyan Brine splash, magenta-orange Overload ring, and cyan-white Aether crystal in a thin brass ring. Use bold cartoon geometry, large simple shapes, thick luminous cores, two or three flat color bands, restrained glow, and sparse particles. Keep generous cell padding, pure-black outer pixels, and no text, labels, borders, UI, scenery, characters, detailed rune writing, realistic particle filaments, dense sparks, or cross-cell bleed.
 
-### Arena plate prompt set
+### Legacy painted arena plate prompt set
 
 - **Crucible Foundry:** create a wide 16:9 empty top-down three-quarter soot-black occult-industrial foundry. Keep roughly 75% of the center quiet for combat and concentrate brass machinery, iron furnaces, pressure vents, and ember light around the perimeter. No characters, enemies, pickups, hazards, UI, labels, text, or watermark.
 - **Drowned Archive:** create a wide 16:9 empty top-down three-quarter flooded occult archive. Keep the center quiet and readable; place water channels, submerged cabinets, pumps, cyan lamps, and brine-stained stone around the perimeter. No game objects, hazards, UI, labels, text, or watermark.
 - **Glass Garden:** create a wide 16:9 empty top-down three-quarter black-stone and brass conservatory. Keep the central combat floor quiet; place crystals, alchemical stills, pipes, acid-green growth, magenta glass, and cyan frost accents around the perimeter. No game objects, hazards, UI, labels, text, or watermark.
 
-### Workshop and UI prompt set
+### Legacy painted workshop and UI prompt set
 
 - **Workshop backdrop:** create a wide occult-industrial workshop with soot-black walls, brass machinery at the sides, teal lamps, ember furnaces, and a dark empty central 45% reserved for menus. No UI, buttons, text, labels, characters, or watermark.
 - **Iron surface:** create a square flat hammered black-iron texture with subtle soot, tool marks, sparse brass flecks, teal patina, and faint alchemical etching. No frame, border, button, text, labels, lighting vignette, or watermark.
 
-### Focus atlas prompt spec
+### Legacy painted Focus atlas prompt spec
 
 Create exactly ten original chunky occult-industrial Focus devices in a strict 5 × 2 atlas on uniform `#00ff00`, ordered Surveyor Lens, Crucible Coil, Pilgrim Bell, Needle Engine, Mortar Reliquary, Mirror Spindle, Graven Shield, Maw Lantern, Volatile Orrery, Rooted Choir. Give every device a different primary silhouette and mechanism while sharing thick near-black outlines, compact round proportions, flat colors, restrained two-step shading, a top-down three-quarter camera, generous padding, and no shadows, floor, borders, text, UI, extra objects, watermark, or cross-cell bleed.
 
-### Specialist and boss atlas prompt spec
+### Legacy painted specialist and boss atlas prompt
 
 Create exactly eight original chunky occult-industrial cutouts in a strict 4 × 2 atlas on uniform `#00ff00`, ordered Grounded Bailiff, Cinder Leech, Thaw Priest, Null Beetle, Vapor Judge, Kilnheart, Tidemaw, The Glass Choir. The first five are compact counter-specialists; the final three are materially larger final-boss identities. Use strong unique silhouettes, thick near-black outlines, flat colors, limited two-step shading, a shared top-down three-quarter camera, generous padding, bottom-center anchors, and no shadows, floor, borders, text, UI, extra figures, watermark, or cross-cell bleed.
 
-### Impact atlas prompt spec
+### Legacy painted impact atlas prompt
 
 Create exactly eight original isolated combat effects in a strict 4 × 2 atlas on perfectly flat pure black: teal-gold cast flash, white-orange impact star, cyan Ward shell break, blue-white steam/rime plume, acid-green corrosive pop, pale-gold Force shockwave, red-orange danger impact, and cyan-magenta Masterwork halo. Use bold readable geometry, thick cores, two or three color bands, restrained glow, sparse particles, generous padding, and no text, labels, borders, characters, scenery, watermark, or cross-cell bleed.
 
-### Combat-feedback atlas prompt spec
+### Legacy painted combat-feedback atlas prompt
 
 Create exactly eight original isolated combat effects in a strict 4 × 2 atlas on perfectly flat pure black, ordered red-orange enemy projectile bolt pointing right, red-orange crescent charge trail pointing right, molten red-orange/gold boss slam ring viewed from above, horizontal white-hot orange boss beam with red edges, teal-cyan Focus charging spiral, pale-cyan/warm-gold on-hit spark with chunky fragments, aged-brass/magenta segmented elite aura, and red-orange/gold/magenta boss-phase eruption. Use chunky hand-painted cartoon geometry, thick luminous cores, two or three flat color bands, restrained glow, sparse large particles, equal-cell padding, and no text, labels, borders, characters, scenery, watermark, dense sparks, or cross-cell bleed. Preserve red-orange enemy danger and cool-teal player charge.
 
-### Material-field atlas — exact generation prompt
+### Legacy painted material-field atlas — exact generation prompt
 
 Built-in image generation was used; no local generation CLI was used. The untouched black-background source is retained at `game_assets/source/material-fields-black.png`, the runtime copy at `game_assets/vfx/material-fields.png`, and the vault preview at `obsidian/assets/asset-previews/material-fields-preview.png`.
 
@@ -115,7 +162,7 @@ Built-in image generation was used; no local generation CLI was used. The untouc
 > Constraints: readable between 28 and 90 pixels; pure-black outer pixels for additive blending; each material must remain distinct without relying on labels.
 > Avoid: text, letters, numbers, borders, characters, scenery, UI, watermark, perfect geometric rings, tile grids, dense particles, realistic rendering.
 
-### Field/status atlas — exact generation prompt
+### Legacy painted field/status atlas — exact generation prompt
 
 Built-in image generation was used; no local generation CLI was used. The untouched black-background source is retained at `game_assets/source/field-status-black.png`, the runtime copy at `game_assets/vfx/field-status.png`, and the vault preview at `obsidian/assets/asset-previews/field-status-preview.png`.
 
@@ -140,6 +187,8 @@ Built-in image generation was used; no local generation CLI was used. The untouc
 - [x] Static-sprite movement and hit deformation integrated around the shared anchor.
 - [x] Player and routine-enemy cutouts flip with actual horizontal travel.
 - [x] All ten Focus identities render in the Forge, market, combat orbit, and HUD.
+- [x] Final pixel-art direction, scale vocabulary, 640 × 360 world target, and native-resolution UI boundary recorded.
+- [x] Whole-game and three arena pixel-style references retained in the vault.
 - [x] All five current specialists and three final bosses render as illustrated cutouts.
 - [x] Three arena plates preserve a quiet tactical center under materials, hazards, enemies, and telegraphs.
 - [x] Workshop and repeatable UI textures retain text contrast at native and 1920 × 1080 output.
@@ -148,5 +197,9 @@ Built-in image generation was used; no local generation CLI was used. The untouc
 - [x] Enemy charge, projectile, boss slam/beam, hit, elite aura, and boss-phase cells remain isolated under additive blending.
 - [x] Painted material, player, elite, Wet, Frozen, Acid, hostile, warning, and cast-target cells replace repeated generic circles/brackets as the primary visual language.
 - [ ] Authored cast/death/transformation frames where playtests show deformation is insufficient.
+- [ ] Eight Weavers converted to the 96 × 96 pixel production contract and verified in setup and dense combat.
+- [ ] Manually cleaned 32 × 32 Focus combat LOD authored and verified without losing identity.
+- [ ] Routine enemies, specialists, bosses, arenas, materials, effects, workshop, and UI surfaces converted family by family.
+- [ ] 640 × 360 integer-scaled world renderer implemented without regressing native-resolution UI readability.
 - [ ] Animated or destructible arena set dressing.
 - [ ] Authored boss phase-state frames and arena-specific cast/death variants.

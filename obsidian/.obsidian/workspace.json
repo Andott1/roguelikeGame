@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "assets/mockups/PROMPTS.md",
+                "file": "open-questions/OPEN_QUESTIONS.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "PROMPTS"
+              "title": "OPEN_QUESTIONS"
             }
           }
         ]
@@ -55,7 +55,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "",
+                "query": "catalyst",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -76,7 +76,8 @@
               "title": "Bookmarks"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "horizontal",
@@ -186,6 +187,15 @@
   },
   "active": "53530a065ff998ec",
   "lastOpenFiles": [
+    "docs/CINDERWEAVE_GAME_DESIGN_SPEC.md",
+    "open-questions/OPEN_QUESTIONS.md",
+    "docs/FORMULA_LANGUAGE.md",
+    "docs/IMPLEMENTATION_MATRIX.md",
+    "docs/RESEARCH_SYNTHESIS.md",
+    "00 - Cinderweave Home.md",
+    "docs/ART_ASSET_PIPELINE.md",
+    "assets/asset-previews/field-status-preview.png",
+    "assets/asset-previews/combat-feedback-preview.png",
     "assets/mockups/PROMPTS.md",
     "assets/mockups/cinderweave-gameplay-midrun.png",
     "assets/mockups/cinderweave-forge-ui.png",
@@ -197,21 +207,16 @@
     "docs/verification/README.md",
     "docs/verification",
     "docs/TESTING.md",
-    "docs/RESEARCH_SYNTHESIS.md",
     "docs/OPEN_QUESTIONS.md",
-    "docs/IMPLEMENTATION_MATRIX.md",
     "docs/DECISION_LOG.md",
     "docs/CODEBASE_MAP.md",
-    "docs/CINDERWEAVE_GAME_DESIGN_SPEC.md",
     "docs",
     "docs/verification/runtime-combat-initial.png",
     "smoke-combat.png",
     "CHANGELOG.md",
     "STATUS.md",
-    "00 - Cinderweave Home.md",
     "AGENTS.md",
     "smoke-forge.png",
-    "smoke.png",
     "src/game.lua",
     "src/forge.lua",
     "src/combat.lua",

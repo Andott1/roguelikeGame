@@ -1,7 +1,7 @@
 ---
 type: project-status
-status: bounded-combat-formula-clarity-prototype
-updated: 2026-08-02
+status: staged-pixel-art-production
+updated: 2026-08-05
 engine: Love2D 11.5
 tags:
   - status
@@ -16,11 +16,11 @@ The canonical Obsidian vault is `projectroot/obsidian`. Open that directory in O
 
 ## Outcome
 
-Cinderweave now runs as a playable illustrated Love2D game. A player can configure a run, survive escalating Surges, collect dual-purpose Aether, choose Insights, edit formulas in the Forge, drag matching Runes together to rank up installed sockets, sell unwanted Satchel Runes, buy and lock offers, trigger material reactions, fight bosses, complete or lose a run, inspect the result ledger, use the Codex, adjust presentation/audio settings before or during a run, and enter the unrestricted Test Chamber. The runtime art covers all current Weavers, routine enemies, Foci, specialists, bosses, arenas, the workshop backdrop, textured UI surfaces, and forty additive effect cells across five atlases. Painted material decals, ownership/hazard marks, player/elite sigils, and Wet/Frozen/Acid marks replace the prior repeated circle/bracket language. Player and enemy projectiles use explicit distance budgets, eased launch/cruise/falloff motion, small curved paths, and hard population caps. Formula execution and UI now share one left-to-right Attack/Effect/Modifier/Trigger/Support vocabulary. Locomotion and hit response still come from code-driven deformation, while arena-specific synthesized music and an eighteen-cue sound bank provide the current audio layer.
+Cinderweave now runs as a playable Love2D game under an accepted staged pixel-art production direction. Every final asset family will be converted to pixel art piece by piece using [[docs/PIXEL_ART_PRODUCTION_STANDARD]]. The first converted family is complete: all ten Foci load from one nearest-filtered 64 px base strip and ten named six-frame cast strips. Successful casts play once from frame 1 through 6; Beam holds frame 6 for its full persistent visual. The orbiting sprite and HUD icon share the live frame, while orbital placement and local rotation transform the entire square frame without altering its pixel clusters. Weavers, enemies, bosses, worlds, UI textures, and effects retain the preceding illustrated pass only until their individual conversions pass integration. The full setup, combat, Insight, Forge, economy, field-reaction, boss, result, Codex, settings, and Test Chamber loops remain playable.
 
 ## Milestone
 
-**Bounded-combat and formula-clarity playable systems prototype** — end-to-end and runtime-verified, but not yet content-complete or fully balance-validated against the GDD’s 1.0 targets.
+**Staged pixel-art production** — the 640 × 360 world/native-resolution UI production standard is accepted, the first pixel family is integrated and runtime-verified, and remaining families will be replaced independently without misreporting the temporary hybrid build as final art.
 
 ## Verified executable coverage
 
@@ -39,7 +39,9 @@ Cinderweave now runs as a playable illustrated Love2D game. A player can configu
 - Routine enemies, specialist counters, elite modifiers, mini-boss/Guardian/final-boss cadence.
 - Aether collection, partial end-Surge conversion, Insight choices, Principles, Seals, and run ledger.
 - Profile/run persistence API, Codex, Test Chamber, accessibility settings, separate Master/Music/SFX controls, an arena-aware layered synthesized score, and eighteen prioritized/cooldown-limited procedural cues.
-- Runtime asset loader with eight Weaver portraits/sprites, twelve routine enemies, ten Focus devices, five specialists, three bosses, three arena plates, a workshop backdrop, a repeatable hammered-iron UI surface, twenty-four effects, independent sprite-axis transforms, and safe procedural fallbacks.
+- Runtime asset loader with a 10 × 1 pixel Focus base strip, ten 6 × 1 cast strips, eight Weaver sprites, twelve routine enemies, five specialists, three bosses, three arena plates, a workshop backdrop, UI texture, forty effect cells, and safe painted/procedural fallbacks.
+- Every successful Focus cast restarts its six-frame animation. Non-Beam casts return to base after frame 6; Beam holds frame 6 until its 0.44-second persistent visual ends. Orbit and HUD use the same live frame.
+- Orbiting Focus sprites render without the superseded dark circular overlay; procedural circles are reserved for missing-asset fallback rendering.
 - Arena-specific illustrated world plates with animated edge ambience and overlapping painted material decals for water, oil, brine, acid, resin, metal dust, ice, steam, and fire. Sparse authored hostile/warning marks replace the prior per-cell bracket and polygon indicators.
 - Explicit projectile budgets: 760 maximum player travel range, 720 player-projectile cap, 300–460 enemy range, 150 enemy-projectile cap, and launch/falloff easing with curved travel. Aether renders as counted spatial clusters above 40 objects.
 - Distinct elemental output: Ember burn, Frost slow/freeze, capped Storm conduction without recursive reapplication, Acid damage-over-time/vulnerability, Brine Wet setup, and Force frozen-target shatter damage.
@@ -70,14 +72,16 @@ Cinderweave now runs as a playable illustrated Love2D game. A player can configu
 
 ## Verification
 
-Latest automated result: **PASS** on 2026-08-02.
+Latest automated result: **PASS** on 2026-08-04.
 
-Latest render smoke tests: **PASS** for title, settings, setup, Forge, tooltip, combat, dedicated combat-feedback coverage, alternate-world, boss, and 1920 × 1080 native-resolution states; all ten screenshots were visually inspected.
+Latest Focus render smoke test: **PASS** on 2026-08-04 for the combat orbit and HUD. The earlier title, settings, setup, Forge, tooltip, VFX, alternate-world, boss, and native-resolution captures remain valid for their unaffected surfaces.
 
 See [[docs/TESTING]].
 
 ## Known limitations
 
+- The executable art is intentionally hybrid during migration: Foci are pixel art, while characters, enemies, environments, effects, and UI still use preceding illustrated assets. Pixel art is now the required destination for every family.
+- The accepted 640 × 360 integer-scaled world plus native-resolution information UI is not yet implemented; the executable still uses the native-framebuffer 1280 × 720 virtual-layout path.
 - Content breadth is intentionally below the 1.0 production targets.
 - Bosses have distinct arena/material identities and shared prototype attack primitives; full authored phase kits remain production work.
 - Several authored Weaver, Principle, and Masterwork identity rules remain simplified; current help reports only active prototype behavior.
@@ -96,13 +100,20 @@ See [[docs/TESTING]].
 
 ## Discussion boundary
 
-No answer has been selected for any question in [[docs/OPEN_QUESTIONS]]. Existing prototype values are provisional test fixtures, not decisions.
+The first workbook review found 35 entries marked Answered and 72 still Unanswered. Clear answers and explicit `Use project judgment` responses now authorize their documented production work; dependencies and deferrals remain gated. The executable has not yet been changed to match this answer batch, so conflicting prototype values remain fixtures until implemented and verified. See [[open-questions/OPEN_QUESTIONS#Answer audit and implementation readiness — 2026-08-05]]. No supporting attachment files were present at review time.
 
-## Next implementation milestone
+## Next art milestone
 
-After the open questions are discussed:
+Implement the accepted 640 × 360 integer-scaled world boundary without regressing the native-resolution information UI, then convert the eight Weaver identities as one 96 × 96-cell, bottom-center-anchored pixel family. Preserve travel-facing and authored idle, walk, hurt, death, victory, and selection states, and verify setup-card and dense-combat readability before retiring the painted Weaver runtime atlas.
 
-1. Record the chosen answers in [[docs/DECISION_LOG]].
-2. Update the relevant GDD sections.
-3. Convert provisional fixtures into intentional production rules.
-4. Expand content toward the 1.0 counts while retaining automated graph and performance tests.
+Crucible Foundry is the first arena vertical slice after the character and renderer foundations. Its production target is a true top-down modular tileset with shattering expansion walls and floor-only material interaction. The existing arena references and illustrated plates remain directional references and fallbacks, not production tilemaps.
+
+## Next gameplay milestone
+
+For the answered implementation-ready entries:
+
+1. Preserve the chosen answers and readiness notes in the workbook and [[docs/DECISION_LOG]].
+2. Update the affected GDD and production contracts before runtime changes.
+3. Convert provisional fixtures into intentional production rules only where the answer is complete or delegates project judgment.
+4. Keep dependent and deferred entries discussion-gated.
+5. Expand content toward the 1.0 counts while retaining automated graph and performance tests.

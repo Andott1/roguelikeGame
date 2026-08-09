@@ -1,6 +1,6 @@
 ---
 type: test-record
-updated: 2026-08-02
+updated: 2026-08-04
 tags:
   - testing
   - verification
@@ -26,7 +26,9 @@ CINDERWEAVE_TEST_PASS
 The current harness verifies:
 
 - All documented prototype content counts and ordered registries resolve.
-- All current runtime art groups load with the expected 8 Weaver, 12 routine-enemy, 10 Focus, 5 specialist, 3 boss, 8 core-effect, 8 impact-effect, 8 combat-feedback-effect, 8 material-decal, 8 field/status-effect, 3 arena, 1 workshop, and 1 repeatable UI-surface counts.
+- All current runtime art groups load with the expected 8 Weaver, 12 routine-enemy, 10 pixel Focus base, 10 × 6 Focus cast-frame, 5 specialist, 3 boss, 8 core-effect, 8 impact-effect, 8 combat-feedback-effect, 8 material-decal, 8 field/status-effect, 3 arena, 1 workshop, and 1 repeatable UI-surface counts.
+- The Focus base atlas enforces ten 64 × 64 cells; every named cast strip enforces six 64 × 64 cells.
+- Ordinary Focus casts advance through frames 1–6 once and return to base. Beam reaches frame 6, holds it for the persistent beam visual, and only then returns to base.
 - The eighteen-cue procedural SFX bank resolves charge/enemy/boss feedback, and all three arenas can synthesize their four music layers.
 - A zero Screen Shake value produces no camera displacement; maximum camera displacement stays within the four-pixel-at-1080p boss cap.
 - A zero Combat Flashes value rejects screen-flash requests while preserving attack telegraphs.
@@ -48,7 +50,7 @@ The current harness verifies:
 - Dragging a same-Rune, same-rank Satchel copy onto an installed socket upgrades that socket in place and consumes the dragged copy.
 - Selling a Satchel Rune credits its exact displayed 50%-base-value return, and Forge undo restores both the Rune and the prior bank.
 
-Latest result: **PASS — 2026-08-02**.
+Latest result: **PASS — 2026-08-04**.
 
 ## Rendering smoke checks
 
@@ -112,7 +114,7 @@ Latest results:
 
 - Title: **PASS — 2026-08-02**, screenshot inspected for the illustrated workshop backdrop, title hierarchy, textured primary actions, contrast, and unobstructed central composition.
 - Settings: **PASS — 2026-08-02**, screenshot inspected for the two-panel hierarchy, short labels, value legibility, Screen Shake/Combat Flashes, and distinct Master/Music/SFX controls.
-- Combat: **PASS — 2026-08-02**, regenerated screenshot inspected for the Foundry plate, reduced ordinary pressure, illustrated Foci, bounded projectile presentation, painted player marker, material regions, stable HUD, and directional cutouts.
+- Combat: **PASS — 2026-08-04**, regenerated screenshot inspected for nearest-filtered pixel Focus art in the player orbit and HUD, preserved whole-quad rotation, removal of the legacy dark sprite overlay, stable playfield layering, and unchanged combat readability.
 - Forge: **PASS — 2026-08-02**, regenerated screenshot inspected for textured surfaces, illustrated Focus identities, A/E/M/T/S filters, ordered next-socket cue, plain formula sentence with exact range, compact recipes, six Focus rows, concrete Market cards, and formula stat cards.
 - Setup: **PASS — 2026-08-02**, screenshot inspected for all eight replacement Weaver portraits, selected-card breathing pose, textured cards, implemented-rule copy, exact arena-seed summaries, parameter controls, and copy collisions.
 - Tooltip: **PASS — 2026-08-02**, regenerated Graven Shield screenshot inspected for role, exact Ward passive, best pairings, self targeting, current cast result, range, cadence, socket count, Max Mana/Heat, Overload effect, clamping, and contrast.
@@ -143,7 +145,7 @@ Latest result: **PASS — 2026-08-02**.
 - The project root contains no `.obsidian`, `docs`, or `assets` vault directories; all three resolve beneath `obsidian/`.
 - Every JSON file in `obsidian/.obsidian` parses successfully.
 - Sprite/image loading is centralized in `src/assets.lua`; invalid or missing atlases retain procedural fallbacks.
-- Weaver/enemy atlases remain RGBA at 1,024 × 512 and 1,024 × 768. Focus and specialist/boss sheets are RGBA with transparent corners. All five effect sheets are RGB with pure-black outer regions; arena, workshop, and UI surfaces are RGB.
+- Weaver/enemy atlases remain RGBA at 1,024 × 512 and 1,024 × 768. The pixel Focus base is RGBA at 640 × 64, and all ten cast strips are RGBA at 384 × 64. The legacy Focus and specialist/boss sheets retain transparent corners. All five effect sheets are RGB with pure-black outer regions; arena, workshop, and UI surfaces are RGB.
 - No unresolved placeholder marker remains in Lua source.
 - Runtime source comprises 14 Lua files and 3,874 lines at this milestone.
 

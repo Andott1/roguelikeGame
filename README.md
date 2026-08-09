@@ -1,6 +1,6 @@
 # Cinderweave — Playable Love2D Project and Obsidian Vault
 
-This repository contains the playable illustrated Love2D implementation of **Cinderweave**. Original chunky cutouts cover the current Weavers, enemies, Foci, specialists, and bosses; illustrated arena plates, painted material/status decals, bounded eased projectiles, attack/impact/aura effects, capped camera feedback, textured UI, layered synthesized music, and procedural fallbacks complete the current presentation pass. Character motion is driven through runtime squash, stretch, bob, lean, and travel-facing. The dedicated Obsidian source-of-truth vault is stored in [`obsidian/`](<obsidian/00 - Cinderweave Home.md>).
+This repository contains the playable Love2D implementation of **Cinderweave**. Ten pixel-art Foci now use 64 px base sprites and six-frame cast strips, while the current Weavers, enemies, specialists, bosses, environments, and effects retain the preceding illustrated pass during the staged pixel-art conversion. Bounded eased projectiles, attack/impact/aura effects, capped camera feedback, textured UI, layered synthesized music, and procedural fallbacks complete the current presentation. The dedicated Obsidian source-of-truth vault is stored in [`obsidian/`](<obsidian/00 - Cinderweave Home.md>).
 
 ## Play
 
@@ -33,7 +33,7 @@ Open the `obsidian` directory—not the project root—as an Obsidian vault and 
 - [Testing and verification](obsidian/docs/TESTING.md)
 - [Runtime art asset pipeline](obsidian/docs/ART_ASSET_PIPELINE.md)
 - [Runtime audio system](obsidian/docs/AUDIO_SYSTEM.md)
-- [Discussion-gated open questions](obsidian/docs/OPEN_QUESTIONS.md)
+- [Open-question decision workbook](obsidian/open-questions/OPEN_QUESTIONS.md)
 - [Mockup prompt record](obsidian/assets/mockups/PROMPTS.md)
 
 ## Visual mockups

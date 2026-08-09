@@ -680,6 +680,11 @@ function Game:runSelfTests()
   assert(countEntries(Data.contracts)==5,"Expected 5 prototype Contracts")
   assert(self.assets.ready,"Required character, enemy, or effect atlas failed to load")
   assert(#self.assets.weavers.quads==8 and #self.assets.enemies.quads==12 and #self.assets.effects.quads==8,"Asset atlas layout mismatch")
+  assert(self.assets.focusPixelArt and self.assets.focusAnimationReady and #self.assets.foci.quads==10 and self.assets.foci.cellWidth==64 and self.assets.foci.cellHeight==64,"Pixel Focus base strip failed its 10 × 64px layout contract")
+  for id in pairs(self.assets.focusIndex) do
+    local cast=self.assets.focusCasts[id]
+    assert(cast and #cast.quads==6 and cast.cellWidth==64 and cast.cellHeight==64,"Focus cast strip failed its 6 × 64px layout contract: "..id)
+  end
   assert(self.assets.environmentReady and #self.assets.impacts.quads==8 and #self.assets.combatFeedback.quads==8 and #self.assets.materialFields.quads==8 and #self.assets.fieldStatus.quads==8 and #self.assets.foci.quads==10 and #self.assets.specialistsBosses.quads==8,"Environment, UI texture, Focus, specialist/boss, material, status, impact, or combat-feedback atlas failed to load")
   assert(self.audio.sounds.cast and self.audio.sounds.charge and self.audio.sounds.enemy_attack and self.audio.sounds.boss_slam and self.audio.sounds.reaction and self.audio.sounds.pickup,"Expanded sound-effect bank failed to synthesize")
   local score=self.audio:ensureMusic("foundry"); assert(score and score.bed and score.pulse and score.pressure and score.boss,"Layered background score failed to synthesize")
@@ -701,6 +706,20 @@ function Game:runSelfTests()
   assert(Formula.compile({"orbit","needle"},Data.foci.surveyor,{}).valid,"Orbit + Needle compatibility failed")
   local m=Materials.new();m:deposit(100,100,"water",1,"player",0);local events=m:applyElement(100,100,"frost",1,"player",0);assert(#events>0 and events[1].id=="freeze","Material freeze reaction failed")
   self:newRun(true)
+  local animationFocus=self.run.foci[1]
+  self.combat:beginFocusCastAnimation(animationFocus,"needle")
+  assert(animationFocus.castFrame==1 and not animationFocus.castBeam,"Ordinary Focus cast animation did not start on frame one")
+  self.combat:updateFocusCastAnimations(0.12)
+  assert(animationFocus.castFrame==3,"Ordinary Focus cast animation did not advance at the configured frame rate")
+  self.combat:updateFocusCastAnimations(0.30)
+  assert(animationFocus.castFrame==nil,"Ordinary Focus cast animation did not return to its base sprite")
+  self.combat:beginFocusCastAnimation(animationFocus,"beam")
+  self.combat:updateFocusCastAnimations(0.30)
+  assert(animationFocus.castFrame==6 and animationFocus.castBeam,"Beam Focus cast did not reach and hold its final frame")
+  self.combat:updateFocusCastAnimations(0.10)
+  assert(animationFocus.castFrame==6,"Beam Focus cast returned to base before the beam visual ended")
+  self.combat:updateFocusCastAnimations(0.05)
+  assert(animationFocus.castFrame==nil,"Beam Focus cast did not return to base after the beam visual ended")
   self.combat.enemies={}
   local wetTarget=self.combat:spawnEnemy("guard",620,360,false); wetTarget.hp=1000; wetTarget.maxHp=1000
   local chainTargets={}
