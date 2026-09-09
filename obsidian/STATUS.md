@@ -1,7 +1,7 @@
 ---
 type: project-status
-status: staged-pixel-art-production
-updated: 2026-08-05
+status: gameplay-rebuild-planning
+updated: 2026-09-09
 engine: Love2D 11.5
 tags:
   - status
@@ -14,13 +14,21 @@ tags:
 
 The canonical Obsidian vault is `projectroot/obsidian`. Open that directory in Obsidian; the parent project root is reserved for the Love2D runtime and lightweight routing files.
 
+## Priority design rebuild
+
+[[docs/BOUNDED_EXPEDITION_REBUILD|Bounded-expedition gameplay rebuild]] is the highest-priority gameplay document. It records the accepted three-weather-front run spine, untimed shelters, four attack families, four core elements, rank/rarity proposal, landmark options, economy proposal, and deterministic graph → climate → cellular automata → WFC generation pipeline.
+
+No runtime rebuild has started. The executable coverage below describes the legacy prototype and remains useful as implementation evidence, but the old GDD and production milestones are not targets where they conflict with the priority rebuild.
+
+**2026-09-09 run-integrity maintenance:** Death and run rewards are idempotent; triggered kills award once; burn/Acid ticks expire; every earned Insight is queued before a Forge/result transition; wave totals count once; Masterwork bonuses survive recompilation. Version-2 checkpoints distinguish Forge saves from start-of-Surge saves and restore RNG, materials, map interaction state, and the saved build/resources. Forge edits, offers, locks, and transactional undo/redo persist. Test Chamber and automated verification no longer write real run/progression data. This fixes the legacy prototype without starting the expedition rebuild.
+
 ## Outcome
 
 Cinderweave now runs as a playable Love2D game under an accepted staged pixel-art production direction. Every final asset family will be converted to pixel art piece by piece using [[docs/PIXEL_ART_PRODUCTION_STANDARD]]. The first converted family is complete: all ten Foci load from one nearest-filtered 64 px base strip and ten named six-frame cast strips. Successful casts play once from frame 1 through 6; Beam holds frame 6 for its full persistent visual. The orbiting sprite and HUD icon share the live frame, while orbital placement and local rotation transform the entire square frame without altering its pixel clusters. Weavers, enemies, bosses, worlds, UI textures, and effects retain the preceding illustrated pass only until their individual conversions pass integration. The full setup, combat, Insight, Forge, economy, field-reaction, boss, result, Codex, settings, and Test Chamber loops remain playable.
 
 ## Milestone
 
-**Staged pixel-art production** — the 640 × 360 world/native-resolution UI production standard is accepted, the first pixel family is integrated and runtime-verified, and remaining families will be replaced independently without misreporting the temporary hybrid build as final art.
+**Gameplay rebuild planning** — settle the bounded-expedition prototype contract before replacing runtime systems. Staged pixel-art production is paused until the new gameplay foundation identifies which assets and surfaces remain relevant.
 
 ## Verified executable coverage
 
@@ -72,7 +80,7 @@ Cinderweave now runs as a playable Love2D game under an accepted staged pixel-ar
 
 ## Verification
 
-Latest automated result: **PASS** on 2026-08-04.
+Latest automated result: **PASS** on 2026-09-09 through LÖVE 11.5, including 14 focused run-integrity regression cases with isolated in-memory saves. Title and normal-Forge rendering checks also passed on 2026-09-09; this is not a new full-run balance or dense-world visual pass.
 
 Latest Focus render smoke test: **PASS** on 2026-08-04 for the combat orbit and HUD. The earlier title, settings, setup, Forge, tooltip, VFX, alternate-world, boss, and native-resolution captures remain valid for their unaffected surfaces.
 
@@ -80,8 +88,10 @@ See [[docs/TESTING]].
 
 ## Known limitations
 
+- Mid-combat Continue intentionally restarts the saved Surge from its original checkpoint; it does not resume the exact combat frame or retain rewards earned after that checkpoint. Legacy untagged saves cannot identify whether combat had finished, so they conservatively restart their recorded Surge. Historical duplicated ledger values cannot be reconstructed. Disk-interruption recovery and general save-schema migrations remain future work.
+
 - The executable art is intentionally hybrid during migration: Foci are pixel art, while characters, enemies, environments, effects, and UI still use preceding illustrated assets. Pixel art is now the required destination for every family.
-- The accepted 640 × 360 integer-scaled world plus native-resolution information UI is not yet implemented; the executable still uses the native-framebuffer 1280 × 720 virtual-layout path.
+- The executable now renders the 1280 × 720 Foundry world into a 640 × 360 nearest-filtered internal canvas, integer-scales that canvas to the window, and renders the information UI and all text afterward at the native-resolution virtual/UI pass. The Foundry camera follows the player within the larger world. Windowed, Borderless Fullscreen, and Fullscreen display modes are available and persisted. Collision now consumes the Foundry tile placements: solid furnaces, pipes, consoles, and cracked walls block player movement, while room/portal geometry defines the outer walkable boundaries. The central arena test surface now uses the project-native `game_assets/tilesets/Tile.png` and `Wall.png` assets as a manually assembled 32×32 floor-and-wall grid; the previous generated atlas and composite blueprint remain out of the active draw path. The Prepare the Crucible screen now uses a horizontal Weaver carousel with a persistent detail panel and dropdown selectors for Arena, Contract, and Blueprint. Its layout now follows the approved reference composition: a left identity card with image above name and Weaver type, a wide carousel with the selected Weaver centered, one-row Arena/Contract/Blueprint selectors, a Mode/Temper row, and a bottom Back/help/Enter Surge action bar. Setup labels use ASCII alphanumeric text only to avoid missing-glyph rectangles. Doors, consoles, and animated slag-vent hazard strips are now placed as interactive map metadata; E or gamepad X toggles nearby doors and consoles, while active vents damage the player on a short cooldown.
 - Content breadth is intentionally below the 1.0 production targets.
 - Bosses have distinct arena/material identities and shared prototype attack primitives; full authored phase kits remain production work.
 - Several authored Weaver, Principle, and Masterwork identity rules remain simplified; current help reports only active prototype behavior.
@@ -103,17 +113,14 @@ See [[docs/TESTING]].
 The first workbook review found 35 entries marked Answered and 72 still Unanswered. Clear answers and explicit `Use project judgment` responses now authorize their documented production work; dependencies and deferrals remain gated. The executable has not yet been changed to match this answer batch, so conflicting prototype values remain fixtures until implemented and verified. See [[open-questions/OPEN_QUESTIONS#Answer audit and implementation readiness — 2026-08-05]]. No supporting attachment files were present at review time.
 
 ## Next art milestone
+- **2026-08-14 integration note:** The expanded-center Foundry layout now runs through the first executable two-pass world/UI renderer. The generated blueprint remains a transitional composite backdrop; exact modular tile slicing and full room collision consumption remain follow-up work.
 
-Implement the accepted 640 × 360 integer-scaled world boundary without regressing the native-resolution information UI, then convert the eight Weaver identities as one 96 × 96-cell, bottom-center-anchored pixel family. Preserve travel-facing and authored idle, walk, hurt, death, victory, and selection states, and verify setup-card and dense-combat readability before retiring the painted Weaver runtime atlas.
+Implement the accepted 640 × 360 integer-scaled world boundary without regressing the native-resolution information UI, then convert the eight Weaver identities from `game_assets/sprites/weaverModels-Sheet.png` as one 96 × 96-cell, bottom-center-anchored pixel family. Preserve travel-facing and authored idle, walk, hurt, death, victory, and selection states, and verify setup-card and dense-combat readability before retiring the painted Weaver runtime atlas.
 
 Crucible Foundry is the first arena vertical slice after the character and renderer foundations. Its production target is a true top-down modular tileset with shattering expansion walls and floor-only material interaction. The existing arena references and illustrated plates remain directional references and fallbacks, not production tilemaps.
 
 ## Next gameplay milestone
 
-For the answered implementation-ready entries:
+Resolve the open items in [[docs/BOUNDED_EXPEDITION_REBUILD#Open decisions for the next discussion]], then approve a minimal prototype slice. The immediate decisions are elemental affinities across attack families, rarity acquisition and promotion, the first three major landmarks, shelter purchasing power, recovery rules, chapter duration, route locking, and the first two biomes/three weather patterns.
 
-1. Preserve the chosen answers and readiness notes in the workbook and [[docs/DECISION_LOG]].
-2. Update the affected GDD and production contracts before runtime changes.
-3. Convert provisional fixtures into intentional production rules only where the answer is complete or delegates project judgment.
-4. Keep dependent and deferred entries discussion-gated.
-5. Expand content toward the 1.0 counts while retaining automated graph and performance tests.
+The preceding art and old-GDD implementation milestones are paused, not deleted. Resume or replace them only after the rebuild prototype establishes which runtime and content foundations remain useful.

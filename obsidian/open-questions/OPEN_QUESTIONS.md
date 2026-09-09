@@ -1,7 +1,7 @@
 ---
 type: decision-workbook
 status: partially-answered
-updated: 2026-08-05
+updated: 2026-08-17
 tags:
   - open-questions
   - decisions
@@ -10,6 +10,9 @@ tags:
 ---
 
 # Cinderweave open-question workbook
+
+> [!IMPORTANT]
+> New gameplay-foundation decisions are currently routed through [[docs/BOUNDED_EXPEDITION_REBUILD#Open decisions for the next discussion]]. The workbook below remains the historical inbox for the legacy design until accepted rebuild decisions are migrated or obsolete questions are explicitly retired.
 
 This is the single canonical inbox for unresolved Cinderweave decisions. It combines the original GDD Section 43 questions with every material clarification currently discoverable in the codebase, GDD, status, implementation matrix, production standards, and known limitations.
 

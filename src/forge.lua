@@ -51,7 +51,7 @@ end
 function Forge.new(game, combat, testOnly)
   local self=setmetatable({game=game,combat=combat,run=combat.run,testOnly=testOnly or false,buttons={},selectedFocus=1,selectedRune=nil,dragRune=nil,runeFilter="all",testTime=0,testOn=true,undo={},redo={},message="",messageTime=0,previewCompiled=nil,previewRunes=nil,previewSlot=nil},Forge)
   self.run.shopLocks=self.run.shopLocks or {}
-  self:generateOffers(false)
+  if not self.run.shopOffers then self:generateOffers(false) end
   return self
 end
 
@@ -155,37 +155,51 @@ end
 function Forge:reroll()
   local cost=self:rerollCost()
   if self.run.bank<cost then self:setMessage("Not enough Aether") return end
+  self:pushUndo()
   self.run.bank=self.run.bank-cost
   self:generateOffers(true)
   self.game.audio:play("select",0.8)
+  self:commit()
+end
+
+function Forge:commit()
+  if self.testOnly then return end
+  self.game:captureCheckpoint("forge")
+  self.game:saveCheckpoint()
 end
 
 function Forge:setMessage(text)
   self.message,self.messageTime=text,2.0
 end
 
-function Forge:pushUndo()
-  self.undo[#self.undo+1]={
+function Forge:snapshot()
+  return {
     foci=U.copy(self.run.foci),inventory=U.copy(self.run.inventory),bank=self.run.bank,
     shopOffers=U.copy(self.run.shopOffers),principles=U.copy(self.run.principles),seals=self.run.seals,
+    rerolls=self.run.rerolls,rngState=love.math.getRandomState(),
   }
+end
+
+function Forge:pushUndo()
+  self.undo[#self.undo+1]=self:snapshot()
   if #self.undo>20 then table.remove(self.undo,1) end
   self.redo={}
 end
 
 function Forge:restore(snapshot,target)
   if not snapshot then return end
-  target[#target+1]={
-    foci=U.copy(self.run.foci),inventory=U.copy(self.run.inventory),bank=self.run.bank,
-    shopOffers=U.copy(self.run.shopOffers),principles=U.copy(self.run.principles),seals=self.run.seals,
-  }
+  target[#target+1]=self:snapshot()
   self.run.foci=U.copy(snapshot.foci); self.run.inventory=U.copy(snapshot.inventory)
   if snapshot.bank~=nil then self.run.bank=snapshot.bank end
   if snapshot.shopOffers then self.run.shopOffers=U.copy(snapshot.shopOffers) end
   if snapshot.principles then self.run.principles=U.copy(snapshot.principles) end
   if snapshot.seals~=nil then self.run.seals=snapshot.seals end
+  if snapshot.rerolls~=nil then self.run.rerolls=snapshot.rerolls end
+  if snapshot.rngState then love.math.setRandomState(snapshot.rngState) end
+  self.selectedFocus=math.min(self.selectedFocus,#self.run.foci)
   self.selectedRune=nil; self.dragRune=nil
   if self.combat then self.combat:refreshFoci() end
+  self:commit()
 end
 
 function Forge:addRune(id,rank)
@@ -213,6 +227,7 @@ function Forge:buy(slot)
   self.run.shopOffers[slot]=self:makeOffer(slot)
   self.game.audio:play("buy",1)
   if self.combat then self.combat:refreshFoci() end
+  self:commit()
 end
 
 function Forge:sellValue(entry)
@@ -233,10 +248,17 @@ function Forge:sellRune(inventoryIndex)
   self.selectedRune=nil; self.dragRune=nil
   self:setMessage("Sold "..name.." for "..value.." Aether")
   self.game.audio:play("buy",0.78)
+  self:commit()
 end
 
 function Forge:toggleLock(slot)
-  local offer=self.run.shopOffers[slot]; if offer then offer.locked=not offer.locked; self.game.audio:play("select",offer.locked and 1.2 or 0.8) end
+  local offer=self.run.shopOffers[slot]
+  if offer then
+    self:pushUndo()
+    offer.locked=not offer.locked
+    self.game.audio:play("select",offer.locked and 1.2 or 0.8)
+    self:commit()
+  end
 end
 
 function Forge:installRune(inventoryIndex,slot)
@@ -260,6 +282,7 @@ function Forge:installRune(inventoryIndex,slot)
     self.combat:refreshFoci()
     self:setMessage(Data.runes[installed.id].name.." merged to Rank "..string.rep("I",installed.rank).." in Focus "..self.selectedFocus)
     self.game.audio:play("level",0.92+installed.rank*0.04)
+    self:commit()
     return
   end
   if focus.runes[slot] then self.run.inventory[#self.run.inventory+1]=focus.runes[slot] end
@@ -270,6 +293,7 @@ function Forge:installRune(inventoryIndex,slot)
   local compiled=focus.compiled
   if not compiled.valid then self:setMessage(compiled.errors[1]) else self:setMessage(Formula.name(compiled)) end
   self.game.audio:play("install",0.92+slot*0.035)
+  self:commit()
 end
 
 function Forge:removeRune(slot)
@@ -280,20 +304,23 @@ function Forge:removeRune(slot)
   table.remove(focus.runes,slot)
   self.combat:refreshFoci()
   self.game.audio:play("remove",1.02-slot*0.025)
+  self:commit()
 end
 
 function Forge:evolveSelected()
   local focus=self.run.foci[self.selectedFocus]
   if not focus or self.run.seals<=0 then self:setMessage("A Seal is required") return end
+  if focus.masterwork then self:setMessage("This Focus is already awakened") return end
   local id,m=Formula.masterworkEligibility(focus.compiled,self.run.principles,self.run.evidence)
   if not id then self:setMessage("No proven Masterwork recipe is complete") return end
+  self:pushUndo()
   self.run.seals=self.run.seals-1
   focus.masterwork=id
-  focus.compiled.damage=focus.compiled.damage*1.45
-  focus.compiled.strain=focus.compiled.strain*0.82
-  self.game.profile.codex.masterworks[id]=true
+  self.combat:refreshFoci()
+  if not self.testOnly then self.game.profile.codex.masterworks[id]=true end
   self:setMessage(m.name.." awakened")
   self.game.audio:play("level",0.8)
+  self:commit()
 end
 
 function Forge:update(dt)
@@ -318,6 +345,11 @@ function Forge:socketButtonId(focusIndex,slot)
 end
 
 function Forge:mousepressed(x,y,button)
+  -- Lock controls sit inside buy cards and must win hit testing.
+  for slot=1,4 do
+    local rect=self.buttons["lock:"..slot]
+    if rect and rect.enabled and U.rectContains(rect,x,y) then self:toggleLock(slot); return end
+  end
   for id,rect in pairs(self.buttons) do
     if U.rectContains(rect,x,y) and rect.enabled then
       local kind,a,b=id:match("([^:]+):?(%d*):?(%d*)")
@@ -340,6 +372,7 @@ function Forge:mousepressed(x,y,button)
       elseif kind=="sell_selected" then if self.selectedRune then self:sellRune(self.selectedRune) end
       elseif kind=="ready" then if not self.testOnly then self.game:startNextWave() end
       elseif kind=="evolve" then self:evolveSelected()
+      elseif kind=="preview" then self.testOn=not self.testOn
       elseif kind=="back" then self.game.state="title"
       end
       return
@@ -565,10 +598,10 @@ function Forge:drawTestChamber()
     UI.setColor(hazard=="LOW" and C.colors.green or C.colors.danger); love.graphics.print("HAZARD  "..hazard,920,441)
     if previewing then UI.setColor(C.colors.brassLight); love.graphics.printf("CLICK TO APPLY",1068,441,167,"right") end
     local id,m
-    if not previewing then id,m=Formula.masterworkEligibility(c,self.run.principles,self.run.evidence) end
+    if not previewing and not focus.masterwork then id,m=Formula.masterworkEligibility(c,self.run.principles,self.run.evidence) end
     UI.button("evolve",920,465,155,34,previewing and "PLACE RUNE FIRST" or (id and ("EVOLVE · "..self.run.seals) or "NO EVOLUTION"),not previewing and id~=nil and self.run.seals>0,self.buttons,C.colors.magenta,{title=id and m.name or "MASTERWORK",body=id and "Consumes one Seal. Damage ×1.45; Heat ×0.82." or "Needs Rank-IV Form + Element, matching Principle, field proof, and one Seal.",width=330})
   end
-  UI.button("back",1090,465,145,34,self.testOnly and "BACK" or "TEST: "..(self.testOn and "ON" or "OFF"),true,self.buttons,C.colors.brass,{title=self.testOnly and "LEAVE CHAMBER" or "TOGGLE PREVIEW",body=self.testOnly and "Return to the title ledger." or "Pause or resume the safe live formula preview."})
+  UI.button(self.testOnly and "back" or "preview",1090,465,145,34,self.testOnly and "BACK" or "TEST: "..(self.testOn and "ON" or "OFF"),true,self.buttons,C.colors.brass,{title=self.testOnly and "LEAVE CHAMBER" or "TOGGLE PREVIEW",body=self.testOnly and "Return to the title ledger." or "Pause or resume the safe live formula preview."})
 end
 
 function Forge:offerName(offer)

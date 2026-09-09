@@ -3,11 +3,12 @@ local C = require("src.config")
 local Assets = {}
 Assets.__index = Assets
 
-local function loadImage(path, repeatable)
+local function loadImage(path, repeatable, filter)
   if not love.filesystem.getInfo(path) then return nil end
   local ok,image=pcall(love.graphics.newImage,path)
   if not ok or not image then return nil end
-  image:setFilter("linear","linear",8)
+  filter=filter or "linear"
+  image:setFilter(filter,filter,filter=="nearest" and 1 or 8)
   if repeatable then image:setWrap("repeat","repeat") end
   return image
 end
@@ -31,7 +32,7 @@ end
 
 function Assets.new()
   local self=setmetatable({},Assets)
-  self.weavers=loadAtlas("game_assets/sprites/weavers.png",4,2)
+  self.weavers=loadAtlas("game_assets/sprites/weaverModels-Sheet.png",4,2,"nearest")
   self.enemies=loadAtlas("game_assets/sprites/enemies.png",4,3)
   local pixelFoci=loadAtlas("game_assets/sprites/focus/FocusBase_Sheet.png",10,1,"nearest")
   self.foci=pixelFoci or loadAtlas("game_assets/sprites/foci.png",5,2)
@@ -56,12 +57,17 @@ function Assets.new()
   self.fieldStatus=loadAtlas("game_assets/vfx/field-status.png",4,2)
   self.arenas={
     foundry=loadImage("game_assets/environment/crucible-foundry.png"),
+    foundryMap=loadImage("game_assets/environment/crucible-foundry-test-map-expanded.png",false,"nearest"),
+  foundryFloorTile=loadImage("game_assets/tilesets/Tile.png",false,"nearest"),
+  foundryWallTile=loadImage("game_assets/tilesets/Wall.png",false,"nearest"),
     archive=loadImage("game_assets/environment/drowned-archive.png"),
     garden=loadImage("game_assets/environment/glass-garden.png"),
   }
   self.menuBackdrop=loadImage("game_assets/ui/workshop-backdrop.png")
   self.uiTexture=loadImage("game_assets/ui/iron-texture.png",true)
   self.weaverIndex={mara=1,ivo=2,sen=3,orra=4,pell=5,vey=6,kest=7,nera=8}
+  -- Visible feet sit a few pixels above the 96x96 cell edge; keep UI baselines stable.
+  self.weaverVisibleBottom={91,89,91,90,91,90,90,90}
   self.enemyIndex={ashling=1,mite=2,wickrunner=3,silt=4,guard=5,bell=6,scribe=7,rime=8,moth=9,wraith=10,hound=11,thief=12}
   self.focusIndex={surveyor=1,coil=2,bell=3,needle_engine=4,mortar_reliquary=5,mirror=6,shield=7,maw=8,orrery=9,choir=10}
   self.specialistBossIndex={bailiff=1,leech=2,thaw=3,null=4,vapor=5,kilnheart=6,tidemaw=7,choir=8}
@@ -84,6 +90,18 @@ function Assets:drawImage(image,x,y,w,h,alpha)
   return true
 end
 
+function Assets:drawFoundryTile(kind,x,y,size,alpha)
+  local image=kind=="wall" and self.arenas and self.arenas.foundryWallTile or self.arenas and self.arenas.foundryFloorTile
+  if not image then return false end
+  love.graphics.setColor(1,1,1,alpha or 1)
+  local tileSize=size or 32
+  love.graphics.draw(image,x,y,0,tileSize/image:getWidth(),tileSize/image:getHeight())
+  return true
+end
+function Assets:drawFoundryMap(x,y,w,h,alpha)
+  return self:drawImage(self.arenas and self.arenas.foundryMap,x or 0,y or 0,w or C.virtualWidth,h or C.virtualHeight,alpha or 1)
+end
+
 function Assets:drawArena(id,x,y,w,h,alpha)
   return self:drawImage(self.arenas and self.arenas[id],x,y,w,h,alpha)
 end
@@ -104,6 +122,15 @@ end
 
 function Assets:drawWeaver(id,x,y,size,alpha,flip,scaleX,scaleY,rotation)
   return self:drawAtlas(self.weavers,self.weaverIndex[id],x,y,size,rotation,alpha,flip,scaleX,scaleY)
+end
+
+function Assets:drawWeaverAligned(id,x,baseline,size,alpha,flip,scaleX,scaleY,rotation)
+  local index=self.weaverIndex[id]
+  local cellHeight=self.weavers and self.weavers.cellHeight or 96
+  local verticalScale=(size/cellHeight)*(scaleY or 1)
+  local visibleBottom=self.weaverVisibleBottom and self.weaverVisibleBottom[index] or cellHeight
+  local anchorY=baseline+(cellHeight-visibleBottom)*verticalScale
+  return self:drawAtlas(self.weavers,index,x,anchorY,size,rotation,alpha,flip,scaleX,scaleY)
 end
 
 function Assets:drawEnemy(id,x,y,size,alpha,flip,scaleX,scaleY,rotation)

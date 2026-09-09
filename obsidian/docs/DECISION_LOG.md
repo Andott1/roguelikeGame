@@ -1,6 +1,6 @@
 ---
 type: decision-log
-updated: 2026-08-05
+updated: 2026-08-17
 tags:
   - decisions
   - source-of-truth
@@ -9,6 +9,18 @@ tags:
 # Decision log
 
 ## Accepted constraints
+
+### 2026-08-17 — Bounded-expedition rebuild becomes the priority design track
+
+- **Decision:** Rebuild the gameplay foundation around one deterministic bounded expedition divided into three weather fronts. Fronts 1 and 2 end with minibosses and fully untimed safe build shelters; front 3 ends with the final boss. The four attack families are Projectile, sweeping Melee, Elemental, and Engineering. The initial elements are Kinetic, Heat, Cold, and Electric; the existing initial environment/weather direction and five enemy behavior roles remain accepted.
+- **Reason:** The previous design became too broad and incoherent. The new direction starts with a smaller roguelike loop and makes procedural environment interaction the central differentiator.
+- **Consequence:** [[docs/BOUNDED_EXPEDITION_REBUILD]] is the priority planning authority. The current runtime, old GDD, content quantities, and staged art milestone are legacy references where they conflict with it. Rank/rarity values, landmark selection, economy values, exact timing, and prototype biome/weather content remain provisional or open; no runtime rebuild begins until a prototype contract is accepted.
+
+### 2026-08-17 — Procedural generation uses a deterministic multi-stage hybrid
+
+- **Decision:** Generate macro routes and required regions first, assign climate/biome fields second, use cellular automata inside validated region masks for organic terrain, and use Wave Function Collapse only for constrained local tiling, transitions, and landmark dressing. Finish with deterministic validation and repair. Derive independent RNG streams for layout, climate, terrain, decoration, landmarks, weather, encounters, loot, and cosmetics.
+- **Reason:** Cellular automata is effective for organic local terrain and WFC for local adjacency, but neither guarantees a coherent expedition-scale route, boss cadence, or landmark structure on its own.
+- **Consequence:** A seed must reproduce the same playable map and schedule. Critical paths, shelters, boss arenas, route alternatives, and safe spawn space are pinned before local decoration. WFC uses bounded retries and deterministic fallbacks rather than owning macro topology.
 
 ### 2026-08-01 — Love2D runtime
 

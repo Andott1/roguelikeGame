@@ -1,0 +1,425 @@
+{
+    "name":  "Crucible Foundry — Large World Test Layout",
+    "logicalWidth":  1280,
+    "logicalHeight":  720,
+    "viewportWidth":  640,
+    "viewportHeight":  360,
+    "tileSize":  20,
+    "columns":  64,
+    "rows":  36,
+    "runtimeScale":  1,
+    "viewportScale":  1,
+    "atlas":  {
+                  "path":  "game_assets/environment/crucible-foundry-test-map-expanded.png",
+                  "sourceWidth":  2560,
+                  "sourceHeight":  1440,
+                  "contract":  "logical-name references; replace with exact source rects when the atlas is sliced"
+              },
+    "rooms":  {
+                  "north":  {
+                                "x":  360,
+                                "y":  20,
+                                "w":  560,
+                                "h":  100,
+                                "role":  "furnace"
+                            },
+                  "west":  {
+                               "x":  20,
+                               "y":  200,
+                               "w":  220,
+                               "h":  320,
+                               "role":  "maintenance"
+                           },
+                  "center":  {
+                                 "x":  160,
+                                 "y":  100,
+                                 "w":  960,
+                                 "h":  520,
+                                 "role":  "combat"
+                             },
+                  "east":  {
+                               "x":  1040,
+                               "y":  200,
+                               "w":  220,
+                               "h":  320,
+                               "role":  "pressure_control"
+                           },
+                  "south":  {
+                                "x":  360,
+                                "y":  600,
+                                "w":  560,
+                                "h":  100,
+                                "role":  "slag_processing"
+                            }
+              },
+    "portals":  [
+                    {
+                        "id":  "north_center",
+                        "x":  600,
+                        "y":  100,
+                        "w":  80,
+                        "h":  40,
+                        "connects":  [
+                                         "north",
+                                         "center"
+                                     ]
+                    },
+                    {
+                        "id":  "west_center",
+                        "x":  200,
+                        "y":  320,
+                        "w":  40,
+                        "h":  80,
+                        "connects":  [
+                                         "west",
+                                         "center"
+                                     ]
+                    },
+                    {
+                        "id":  "east_center",
+                        "x":  1040,
+                        "y":  320,
+                        "w":  40,
+                        "h":  80,
+                        "connects":  [
+                                         "east",
+                                         "center"
+                                     ]
+                    },
+                    {
+                        "id":  "south_center",
+                        "x":  600,
+                        "y":  580,
+                        "w":  80,
+                        "h":  40,
+                        "connects":  [
+                                         "center",
+                                         "south"
+                                     ]
+                    }
+                ],
+    "tileTypes":  {
+                      "floor":  {
+                                    "solid":  false,
+                                    "material":  "iron"
+                                },
+                      "floor_oil":  {
+                                        "solid":  false,
+                                        "material":  "oil"
+                                    },
+                      "wall":  {
+                                   "solid":  true
+                               },
+                      "wall_corner":  {
+                                          "solid":  true
+                                      },
+                      "grate":  {
+                                    "solid":  false,
+                                    "material":  "metal"
+                                },
+                      "vent":  {
+                                   "solid":  false,
+                                   "material":  "steam"
+                               },
+                      "furnace":  {
+                                      "solid":  true,
+                                      "material":  "fire"
+                                  },
+                      "slag_h":  {
+                                     "solid":  false,
+                                     "material":  "fire",
+                                     "hazard":  true
+                                 },
+                      "slag_v":  {
+                                     "solid":  false,
+                                     "material":  "fire",
+                                     "hazard":  true
+                                 },
+                      "cracked_wall":  {
+                                           "solid":  true,
+                                           "destructible":  true
+                                       },
+                      "pipe":  {
+                                   "solid":  true,
+                                   "decorative":  true
+                               },
+                      "console":  {
+                                      "solid":  true,
+                                      "interactive":  true
+                                  },
+                      "chevron":  {
+                                      "solid":  false,
+                                      "readable":  true
+                                  }
+                  },
+    "placements":  [
+                       {
+                           "tile":  "floor",
+                           "x":  0,
+                           "y":  0,
+                           "w":  64,
+                           "h":  36,
+                           "layer":  "base"
+                       },
+                       {
+                           "tile":  "floor_oil",
+                           "x":  2,
+                           "y":  10,
+                           "w":  9,
+                           "h":  16,
+                           "layer":  "material"
+                       },
+                       {
+                           "tile":  "floor_oil",
+                           "x":  53,
+                           "y":  10,
+                           "w":  9,
+                           "h":  16,
+                           "layer":  "material"
+                       },
+                       {
+                           "tile":  "grate",
+                           "x":  16,
+                           "y":  10,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "detail"
+                       },
+                       {
+                           "tile":  "grate",
+                           "x":  46,
+                           "y":  10,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "detail"
+                       },
+                       {
+                           "tile":  "grate",
+                           "x":  16,
+                           "y":  26,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "detail"
+                       },
+                       {
+                           "tile":  "grate",
+                           "x":  46,
+                           "y":  26,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "detail"
+                       },
+                       {
+                           "tile":  "furnace",
+                           "x":  24,
+                           "y":  2,
+                           "w":  4,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "furnace",
+                           "x":  30,
+                           "y":  2,
+                           "w":  4,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "furnace",
+                           "x":  36,
+                           "y":  2,
+                           "w":  4,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "console",
+                           "x":  54,
+                           "y":  12,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "console",
+                           "x":  58,
+                           "y":  12,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "console",
+                           "x":  54,
+                           "y":  20,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "console",
+                           "x":  58,
+                           "y":  20,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "slag_h",
+                           "x":  22,
+                           "y":  30,
+                           "w":  20,
+                           "h":  2,
+                           "layer":  "hazard"
+                       },
+                       {
+                           "tile":  "slag_v",
+                           "x":  31,
+                           "y":  30,
+                           "w":  2,
+                           "h":  4,
+                           "layer":  "hazard"
+                       },
+                       {
+                           "tile":  "chevron",
+                           "x":  28,
+                           "y":  32,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "detail"
+                       },
+                       {
+                           "tile":  "chevron",
+                           "x":  32,
+                           "y":  32,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "detail"
+                       },
+                       {
+                           "tile":  "chevron",
+                           "x":  36,
+                           "y":  32,
+                           "w":  2,
+                           "h":  2,
+                           "layer":  "detail"
+                       },
+                       {
+                           "tile":  "pipe",
+                           "x":  4,
+                           "y":  12,
+                           "w":  8,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "pipe",
+                           "x":  4,
+                           "y":  22,
+                           "w":  8,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "pipe",
+                           "x":  52,
+                           "y":  22,
+                           "w":  10,
+                           "h":  2,
+                           "layer":  "prop"
+                       },
+                       {
+                           "tile":  "cracked_wall",
+                           "x":  2,
+                           "y":  14,
+                           "w":  2,
+                           "h":  6,
+                           "layer":  "wall"
+                       },
+                       {
+                           "tile":  "cracked_wall",
+                           "x":  60,
+                           "y":  14,
+                           "w":  2,
+                           "h":  6,
+                           "layer":  "wall"
+                       }
+                   ],
+    "collision":  {
+                      "coordinateSpace":  "logical1280x720",
+                      "viewport":  {
+                                       "width":  640,
+                                       "height":  360
+                                   },
+                      "solidTileTypes":  [
+                                             "wall",
+                                             "wall_corner",
+                                             "furnace",
+                                             "pipe",
+                                             "console",
+                                             "cracked_wall"
+                                         ],
+                      "walkableRooms":  [
+                                            "north",
+                                            "west",
+                                            "center",
+                                            "east",
+                                            "south"
+                                        ],
+                      "walkablePortals":  [
+                                              "north_center",
+                                              "west_center",
+                                              "east_center",
+                                              "south_center"
+                                          ],
+                      "destructibleTileTypes":  [
+                                                    "cracked_wall"
+                                                ],
+                      "hazardTileTypes":  [
+                                              "slag_h",
+                                              "slag_v"
+                                          ],
+                      "playerRadius":  12,
+                      "enemyRadiusPadding":  12
+                  },
+    "spawnPoints":  [
+                        {
+                            "x":  640,
+                            "y":  360
+                        },
+                        {
+                            "x":  260,
+                            "y":  240
+                        },
+                        {
+                            "x":  1020,
+                            "y":  240
+                        },
+                        {
+                            "x":  640,
+                            "y":  140
+                        },
+                        {
+                            "x":  640,
+                            "y":  580
+                        },
+                        {
+                            "x":  140,
+                            "y":  360
+                        },
+                        {
+                            "x":  1140,
+                            "y":  360
+                        }
+                    ],
+    "renderTiles":  {
+                        "originX":  160,
+                        "originY":  100,
+                        "tileSize":  32,
+                        "columns":  30,
+                        "rows":  16,
+                        "floorTile":  "game_assets/tilesets/Tile.png",
+                        "wallTile":  "game_assets/tilesets/Wall.png"
+                    }
+}

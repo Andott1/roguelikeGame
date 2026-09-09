@@ -1,6 +1,36 @@
 local U = require("src.util")
 
 local Save = {}
+local memoryStore
+
+-- Tests use a session-local store, including profile loading and shutdown.
+function Save.useMemory(store)
+  local previous=memoryStore
+  memoryStore=store
+  return previous
+end
+
+local function exists(path)
+  if memoryStore then return memoryStore[path]~=nil end
+  return love.filesystem.getInfo(path)~=nil
+end
+
+local function loadTable(path)
+  if not exists(path) then return nil end
+  local ok,chunk=pcall(function()
+    if memoryStore then return loadstring(memoryStore[path]) end
+    return love.filesystem.load(path)
+  end)
+  if not ok or not chunk then return nil end
+  setfenv(chunk,{})
+  local loaded,value=pcall(chunk)
+  return loaded and type(value)=="table" and value or nil
+end
+
+local function write(path,bytes)
+  if memoryStore then memoryStore[path]=bytes; return true end
+  return love.filesystem.write(path,bytes)
+end
 
 local function serialize(value, indent)
   indent = indent or ""
@@ -28,7 +58,7 @@ function Save.defaults()
     unlockedRunes={},
     unlockedArenas={foundry=true,archive=true,garden=true},
     codex={reactions={},masterworks={},enemies={}},
-    settings={master=0.75,music=0.45,effects=0.75,playerEffects=0.72,shake=0.35,uiScale=1.0,gameSpeed=1.0,dangerArm=1.0,colorMode=1,damageNumbers="aggregate",enemyHealth=1.0,enemyDamage=1.0,enemySpeed=1.0,aetherConversion=0.40,flashes=1.0},
+    settings={master=0.75,music=0.45,effects=0.75,playerEffects=0.72,shake=0.35,uiScale=1.0,gameSpeed=1.0,dangerArm=1.0,colorMode=1,damageNumbers="aggregate",enemyHealth=1.0,enemyDamage=1.0,enemySpeed=1.0,aetherConversion=0.40,flashes=1.0,displayMode="windowed"},
     stats={runs=0,wins=0,bestSurge=0},
     tutorialSeen=false,
   }
@@ -36,40 +66,33 @@ end
 
 function Save.loadProfile()
   local profile = Save.defaults()
-  if love.filesystem.getInfo("profile.lua") then
-    local chunk = love.filesystem.load("profile.lua")
-    if chunk then
-      local ok, loaded = pcall(chunk)
-      if ok and type(loaded) == "table" then
-        for k, v in pairs(loaded) do
-          if k=="settings" and type(v)=="table" then
-            for setting,value in pairs(v) do profile.settings[setting]=value end
-          else profile[k]=v end
-        end
-      end
+  local loaded=loadTable("profile.lua")
+  if loaded then
+    for k, v in pairs(loaded) do
+      if k=="settings" and type(v)=="table" then
+        for setting,value in pairs(v) do profile.settings[setting]=value end
+      else profile[k]=v end
     end
   end
   return profile
 end
 
 function Save.writeProfile(profile)
-  return love.filesystem.write("profile.lua", "return " .. serialize(profile))
+  return write("profile.lua", "return " .. serialize(profile))
 end
 
 function Save.writeRun(run)
-  return love.filesystem.write("run.lua", "return " .. serialize(run))
+  return write("run.lua", "return " .. serialize(run))
 end
 
 function Save.loadRun()
-  if not love.filesystem.getInfo("run.lua") then return nil end
-  local chunk = love.filesystem.load("run.lua")
-  if not chunk then return nil end
-  local ok, run = pcall(chunk)
-  return ok and type(run) == "table" and run or nil
+  return loadTable("run.lua")
 end
 
 function Save.clearRun()
-  if love.filesystem.getInfo("run.lua") then love.filesystem.remove("run.lua") end
+  if memoryStore then memoryStore["run.lua"]=nil; return true end
+  if exists("run.lua") then return love.filesystem.remove("run.lua") end
+  return true
 end
 
 return Save

@@ -1,5 +1,8 @@
 # Cinderweave
 
+> [!CAUTION]
+> This specification describes the legacy prototype direction. [[docs/BOUNDED_EXPEDITION_REBUILD]] is the priority gameplay-planning authority while the new bounded-expedition design is under discussion.
+
 > **Program the storm. Survive the fallout.**
 
 | Field | Specification |

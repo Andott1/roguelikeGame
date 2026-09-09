@@ -3,6 +3,7 @@ local U = require("src.util")
 local Data = require("src.data")
 local Formula = require("src.formula")
 local Materials = require("src.materials")
+local FoundryMap = require("src.foundry_map")
 local UI = require("src.ui")
 
 local Combat = {}
@@ -46,7 +47,9 @@ function Combat.new(game, run)
     game=game, run=run, materials=Materials.new(), enemies={}, projectiles={}, enemyProjectiles={}, pickups={}, telegraphs={}, particles={}, floaters={},
     spawnClock=0, bossClock=0, elapsed=0, timeLeft=0, overtime=0, boss=nil, bossSpawned=false, active=true, stats={kills=0,damage=0,reactions={},surgeOverloads=0},
     shake=0, shakeClock=0, hitShakeCooldown=0, flash=0, flashColor=C.colors.text, ring=1,
+    map=run.arena=="foundry" and FoundryMap or nil,
   }, Combat)
+  if self.map and self.map.resetInteractive then self.map:resetInteractive() end
   self.materials:seed(run.arena)
   self.materials.armMultiplier=game.profile.settings.dangerArm or 1
   self:refreshFoci()
@@ -63,6 +66,10 @@ function Combat:refreshFoci()
     focus.castCount = focus.castCount or 0
     focus.overload = focus.overload or 0
     focus.compiled = Formula.compile(focus.runes, data, self.run.player.stats)
+    if focus.masterwork and Data.masterworks[focus.masterwork] then
+      focus.compiled.damage = focus.compiled.damage * 1.45
+      focus.compiled.strain = focus.compiled.strain * 0.82
+    end
   end
 end
 
@@ -98,7 +105,8 @@ function Combat:startWave(wave)
   self.boss = nil
   self.bossSpawned = false
   self.active = true
-  self.stats.surgeOverloads = 0
+  self.stats = {kills=0,damage=0,reactions={},surgeOverloads=0}
+  self.waveAccounted = false
   self.enemies = {}
   self.projectiles = {}
   self.enemyProjectiles = {}
@@ -115,6 +123,13 @@ function Combat:startWave(wave)
 end
 
 function Combat:arenaBounds()
+  if self.map then
+    local room=self.map.rooms.center
+    local inset=self.ring==1 and 40 or (self.ring==2 and 20 or 0)
+    return room.x*self.map.runtimeScale+inset, room.y*self.map.runtimeScale+inset,
+      (room.x+room.w)*self.map.runtimeScale-inset, (room.y+room.h)*self.map.runtimeScale-inset
+  end
+
   local expand = self.ring == 1 and 150 or (self.ring == 2 and 70 or 20)
   return expand, 52 + expand*0.25, C.virtualWidth-expand, C.virtualHeight-30-expand*0.25
 end
@@ -187,10 +202,21 @@ function Combat:spawnBoss(scale)
   self.game.audio:play("boss", hpScale)
 end
 
+function Combat:interact()
+  if not self.map then return end
+  local p=self.run.player
+  local message=self.map:interactAt(p.x,p.y,58)
+  if message then
+    self.interactionMessage=message
+    self.interactionMessageTime=2.2
+    self.game.audio:play("select",0.9)
+  end
+end
 function Combat:update(dt)
   if not self.active then return end
   dt = dt * (self.game.profile.settings.gameSpeed or 1)
   self.elapsed = self.elapsed + dt
+  self.interactionMessageTime=math.max(0,(self.interactionMessageTime or 0)-dt)
   self.timeLeft = self.timeLeft - dt
   for _,mark in ipairs({30,10,3}) do
     if self.timeLeft<=mark and not self.timerCues[mark] then
@@ -204,15 +230,22 @@ function Combat:update(dt)
   p.wardDelay = math.max(0, (p.wardDelay or 0)-dt)
   if p.wardDelay <= 0 then p.ward = math.min(p.maxWard,p.ward+8*dt) end
   self:updatePlayer(dt)
+  if self.map and self.map.updateInteractive then self.map:updateInteractive(dt,self) end
+  if not self.active then return end
   self:updateDirector(dt)
   self:updateFoci(dt)
   self:updateProjectiles(dt)
   self:updateEnemies(dt)
+  if not self.active then return end
   self:updateEnemyProjectiles(dt)
+  if not self.active then return end
   self:updateTelegraphs(dt)
-  self:updatePickups(dt)
+  if not self.active then return end
   self.materials:update(dt, function(x,y,radius,damage,owner,cause) self:fieldDamage(x,y,radius,damage,owner,cause) end)
+  if not self.active then return end
+  self:updatePickups(dt)
   self:updateEffects(dt)
+  if (self.run.pendingInsights or 0)>0 then return end
   self:checkWaveEnd(dt)
 end
 
@@ -240,9 +273,22 @@ function Combat:updatePlayer(dt)
   if self.run.weaver=="orra" and (dominant=="water" or dominant=="brine") then speed=speed*0.8 end
   if dominant=="ice" then speed=speed*0.88 end
   local left,top,right,bottom=self:arenaBounds()
-  p.x=U.clamp(p.x+dx*speed*dt,left+12,right-12)
-  p.y=U.clamp(p.y+dy*speed*dt,top+12,bottom-12)
-  p.aimX,p.aimY=self.game:toVirtual(love.mouse.getPosition())
+  local nextX=U.clamp(p.x+dx*speed*dt,left+12,right-12)
+  local nextY=U.clamp(p.y+dy*speed*dt,top+12,bottom-12)
+  if self.map then
+    p.x,p.y=self.map:resolveMovement(p.x,p.y,nextX,nextY,12)
+  else
+    p.x,p.y=nextX,nextY
+  end
+  local aimX,aimY=self.game:toVirtual(love.mouse.getPosition())
+  if self.map then
+    local cameraX,cameraY,cameraScale=self:worldCameraTransform()
+    local viewportX,viewportY=self.game:toWorldViewport(love.mouse.getPosition())
+    p.aimX=(viewportX-cameraX)/cameraScale
+    p.aimY=(viewportY-cameraY)/cameraScale
+  else
+    p.aimX,p.aimY=aimX,aimY
+  end
   if js and js:isGamepad() then
     local ax,ay=js:getGamepadAxis("rightx"),js:getGamepadAxis("righty")
     if math.abs(ax)+math.abs(ay)>0.25 then p.aimX,p.aimY=p.x+ax*300,p.y+ay*300 end
@@ -449,7 +495,7 @@ function Combat:recordReaction(event)
 end
 
 function Combat:damageEnemy(e,damage,focusIndex,element,sourceX,sourceY,compiled)
-  if e.hp<=0 then return end
+  if e.hp<=0 or self.run.ended then return end
   compiled=compiled or {}
   if e.behavior=="shield" and sourceX then
     local toSource=U.angleTo(e.x,e.y,sourceX,sourceY)
@@ -475,11 +521,13 @@ function Combat:damageEnemy(e,damage,focusIndex,element,sourceX,sourceY,compiled
   if self.hitShakeCooldown<=0 then self:addShake(e.isBoss and 0.14 or 0.035); self.hitShakeCooldown=0.05 end
   self:addFlash(self:elementColor(element),e.isBoss and 0.07 or 0.025)
   self.stats.damage=self.stats.damage+damage
-  if element=="brine" then e.wet=4 end
-  if element=="frost" then e.frozen=math.max(e.frozen,2.5) end
-  if element=="ember" then e.burning=math.max(e.burning or 0,3.2); e.burnPower=math.max(e.burnPower or 0,2.4) end
-  if element=="acid" then e.acid=math.min(0.6,e.acid+0.14); e.acidTime=math.max(e.acidTime or 0,4.5); e.acidPower=math.max(e.acidPower or 0,2.0) end
-  if element=="force" and sourceX then local nx,ny=U.normalize(e.x-sourceX,e.y-sourceY); local push=18*(compiled.forcePower or 1); e.x=e.x+nx*push; e.y=e.y+ny*push end
+  if not compiled.suppressStatus then
+    if element=="brine" then e.wet=4 end
+    if element=="frost" then e.frozen=math.max(e.frozen,2.5) end
+    if element=="ember" then e.burning=math.max(e.burning or 0,3.2); e.burnPower=math.max(e.burnPower or 0,2.4) end
+    if element=="acid" then e.acid=math.min(0.6,e.acid+0.14); e.acidTime=math.max(e.acidTime or 0,4.5); e.acidPower=math.max(e.acidPower or 0,2.0) end
+    if element=="force" and sourceX then local nx,ny=U.normalize(e.x-sourceX,e.y-sourceY); local push=18*(compiled.forcePower or 1); e.x=e.x+nx*push; e.y=e.y+ny*push end
+  end
   if not compiled.suppressElement then self:applyElement(e.x,e.y,element,compiled.reactionPower or 1,focusIndex,18*(compiled.area or 1),not compiled.suppressConduction,e) end
   if compiled.trigger=="on_hit" and not compiled.suppressTrigger then self:executePayload(e.x,e.y,compiled.payload,focusIndex,e) end
   if e.hp>0 and e.modifier=="divided" and not e.divided and e.hp<=e.maxHp*0.5 then
@@ -501,6 +549,8 @@ function Combat:damageEnemy(e,damage,focusIndex,element,sourceX,sourceY,compiled
 end
 
 function Combat:killEnemy(e,focusIndex,compiled)
+  if e.deathProcessed then return end
+  e.deathProcessed=true
   e.hp=0
   self.stats.kills=self.stats.kills+1
   local amount=e.isBoss and 35 or (e.elite and 10 or 1)
@@ -635,6 +685,7 @@ end
 function Combat:updateEnemies(dt)
   local p=self.run.player
   for i=#self.enemies,1,-1 do
+    if self.run.ended then return end
     local e=self.enemies[i]
     if e.hp<=0 then table.remove(self.enemies,i) else
       e.hitFlash=math.max(0,(e.hitFlash or 0)-dt)
@@ -648,7 +699,7 @@ function Combat:updateEnemies(dt)
       if e.dotClock<=0 and ((e.burning or 0)>0 or (e.acidTime or 0)>0) then
         local dot=(e.burning or 0)>0 and (e.burnPower or 2.4) or 0
         dot=dot+((e.acidTime or 0)>0 and (e.acidPower or 2.0) or 0)
-        self:damageEnemy(e,dot,nil,(e.burning or 0)>0 and "ember" or "acid",nil,nil,{suppressElement=true,suppressTrigger=true})
+        self:damageEnemy(e,dot,nil,(e.burning or 0)>0 and "ember" or "acid",nil,nil,{suppressElement=true,suppressTrigger=true,suppressStatus=true})
         e.dotClock=0.72
       end
       if e.hp>0 then
@@ -759,6 +810,7 @@ end
 function Combat:updateEnemyProjectiles(dt)
   local p=self.run.player
   for i=#self.enemyProjectiles,1,-1 do
+    if self.run.ended then return end
     local b=self.enemyProjectiles[i]
     b.age=b.age+dt
     b.life=b.life-dt
@@ -781,6 +833,7 @@ end
 
 function Combat:updateTelegraphs(dt)
   for i=#self.telegraphs,1,-1 do
+    if self.run.ended then return end
     local t=self.telegraphs[i]
     t.time=t.time-dt
     if t.time<=0 then
@@ -827,6 +880,7 @@ function Combat:updateTelegraphs(dt)
 end
 
 function Combat:fieldDamage(x,y,radius,damage,owner,cause)
+  if self.run.ended then return end
   for _,e in ipairs(self.enemies) do if e.hp>0 and U.distance2(x,y,e.x,e.y)<(radius+e.radius)^2 then self:damageEnemy(e,damage,nil,nil,x,y,nil) end end
   if U.distance2(x,y,self.run.player.x,self.run.player.y)<(radius+self.run.player.radius)^2 then
     if owner~="player" or not (self.run.weaver=="orra" and cause=="burning field") then
@@ -838,6 +892,7 @@ end
 
 function Combat:damagePlayer(amount,cause,owner)
   local p=self.run.player
+  if self.run.ended or p.hp<=0 then return end
   if p.invuln>0 then return end
   local wardBefore=p.ward
   local reduction=(p.stats.armor or 0)/((p.stats.armor or 0)+100)
@@ -871,6 +926,7 @@ function Combat:updatePickups(dt)
 end
 
 function Combat:collectAether(value)
+  if self.run.ended or self.run.player.hp<=0 then return end
   local p=self.run.player
   local xpScale=1+(Data.weavers[self.run.weaver].mods.xp or 0)
   p.xp=p.xp+value*xpScale; self.run.bank=self.run.bank+value; self.run.stats.aetherCollected=self.run.stats.aetherCollected+value
@@ -878,7 +934,6 @@ function Combat:collectAether(value)
   while p.xp>=p.xpNext do
     p.xp=p.xp-p.xpNext; p.level=p.level+1; p.xpNext=8+4*p.level+math.floor(0.35*p.level*p.level)
     self.game:queueLevelUp()
-    break
   end
 end
 
@@ -908,6 +963,19 @@ function Combat:combatBurst(effect,x,y,size,duration,rotation,enemy)
   self.particles[#self.particles+1]={kind="combat_effect",effect=effect,x=x,y=y,radius=size,rotation=rotation or 0,enemy=enemy,life=duration or 0.25,maxLife=duration or 0.25,color=C.colors.text}
 end
 
+function Combat:worldCameraTransform()
+  local scale=self.map and (self.map.viewportScale or 1) or 0.5
+  local viewportWidth=self.map and self.map.viewportWidth or C.worldViewportWidth
+  local viewportHeight=self.map and self.map.viewportHeight or C.worldViewportHeight
+  local worldWidth=self.map and self.map.logicalWidth or C.virtualWidth
+  local worldHeight=self.map and self.map.logicalHeight or C.virtualHeight
+  local minX=viewportWidth-worldWidth*scale
+  local minY=viewportHeight-worldHeight*scale
+  local p=self.run.player
+  local x=U.clamp(viewportWidth*0.5-p.x*scale,minX,0)
+  local y=U.clamp(viewportHeight*0.5-p.y*scale,minY,0)
+  return x,y,scale
+end
 function Combat:cameraOffset()
   local strength=self.game.profile.settings.shake or 0.35
   if strength<=0 or (self.shake or 0)<=0 then return 0,0 end
@@ -917,6 +985,7 @@ function Combat:cameraOffset()
 end
 
 function Combat:checkWaveEnd(dt)
+  if not self.active or self.run.ended or (self.run.pendingInsights or 0)>0 then return end
   if self.timeLeft>0 then return end
   if self.boss and self.boss.hp>0 then
     self.overtime=self.overtime+(dt or 1/60)
@@ -941,14 +1010,15 @@ function Combat:skipWave()
   self.timeLeft=0; if self.boss then self.boss.hp=0; self.boss=nil end
 end
 
-function Combat:draw()
+function Combat:drawWorld()
   local arena=Data.arenas[self.run.arena]
-  love.graphics.clear(arena.colors[1])
-  local cameraX,cameraY=self:cameraOffset()
+  local cameraX,cameraY,cameraScale=self:worldCameraTransform()
   love.graphics.push()
   love.graphics.translate(cameraX,cameraY)
-  local illustrated=self.game.assets and self.game.assets:drawArena(self.run.arena,-6,-6,C.virtualWidth+12,C.virtualHeight+12,1)
-  UI.setColor(arena.colors[2],illustrated and 0.10 or 0.65)
+  love.graphics.scale(cameraScale,cameraScale)
+  local tiled=self.run.arena=="foundry" and self.map and self.map:drawTileset(self.game.assets)
+  local illustrated=not tiled and self.game.assets and (self.run.arena=="foundry" and self.game.assets:drawFoundryMap(0,0,C.virtualWidth,C.virtualHeight,1) or self.game.assets:drawArena(self.run.arena,-6,-6,C.virtualWidth+12,C.virtualHeight+12,1))
+  UI.setColor(arena.colors[2],tiled and 0.05 or illustrated and 0.10 or 0.65)
   local left,top,right,bottom=self:arenaBounds()
   love.graphics.rectangle("fill",left,top,right-left,bottom-top,18,18)
   UI.setColor(C.colors.brass,illustrated and 0.42 or 0.25)
@@ -962,11 +1032,19 @@ function Combat:draw()
   self:drawTelegraphs()
   self:drawPlayer()
   self:drawParticles()
+  if self.map and self.map.drawInteractive then self.map:drawInteractive(self.game.assets) end
   love.graphics.pop()
+end
+
+function Combat:drawUI()
   self:drawScreenEffects()
   self:drawHUD()
 end
 
+function Combat:draw()
+  self:drawWorld()
+  self:drawUI()
+end
 function Combat:drawScreenEffects()
   local flashSetting=self.game.profile.settings.flashes or 1
   if self.flash>0 and flashSetting>0 then

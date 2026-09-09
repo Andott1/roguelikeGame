@@ -1,6 +1,8 @@
 return {
   virtualWidth = 1280,
   virtualHeight = 720,
+  worldViewportWidth = 640,
+  worldViewportHeight = 360,
   worldWidth = 1240,
   worldHeight = 660,
   worldMargin = 30,

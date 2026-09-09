@@ -2,7 +2,7 @@
 type: project-home
 status: active
 engine: Love2D 11.5
-updated: 2026-08-04
+updated: 2026-08-17
 tags:
   - cinderweave
   - source-of-truth
@@ -18,7 +18,8 @@ This directory is the dedicated Obsidian source-of-truth vault for the playable 
 
 Open [[STATUS]] first.
 
-- [[docs/CINDERWEAVE_GAME_DESIGN_SPEC|Canonical game design specification]]
+- **Priority redesign:** [[docs/BOUNDED_EXPEDITION_REBUILD|Bounded-expedition gameplay rebuild]]
+- [[docs/CINDERWEAVE_GAME_DESIGN_SPEC|Legacy game design specification]]
 - [[docs/RESEARCH_SYNTHESIS|Research synthesis]]
 - [[docs/IMPLEMENTATION_MATRIX|GDD implementation matrix]]
 - [[docs/CODEBASE_MAP|Codebase map]]
@@ -43,6 +44,6 @@ The game is playable with keyboard/mouse and supports controller movement and op
 
 ## Current milestone
 
-The executable is a complete end-to-end systems prototype under a **staged pixel-art production** milestone: setup, twelve-Surge run, level-ups, Forge, formula editing, field alchemy, enemies, bosses, results, Codex, settings, saves, Daily/Endless/Custom entry points, and Test Chamber are playable. Ten 64 px Focus bases and their six-frame cast strips are the first integrated pixel family. All other illustrated runtime families remain temporary fallbacks while they are converted piece by piece under [[docs/PIXEL_ART_PRODUCTION_STANDARD]], beginning with the Weavers. Code-driven deformation and travel-facing remain the default routine-character motion model, while thin procedural geometry remains a fallback and secondary danger boundary. The accepted 640 × 360 integer-scaled world/native-resolution UI architecture is a production target and is not yet the running renderer.
+The project is now in **gameplay rebuild planning**. [[docs/BOUNDED_EXPEDITION_REBUILD]] is the priority design track. The current executable remains a complete legacy systems prototype and evidence source; it is not the target design where it conflicts with the rebuild document. No runtime replacement is authorized until the smaller rebuild prototype contract is accepted.
 
-The 1.0 content quantities in the GDD remain production targets. See [[docs/IMPLEMENTATION_MATRIX]] for the distinction between executable systems and content-complete targets.
+The staged pixel-art work and existing 1.0 content quantities are paused as legacy production targets while the new gameplay foundation is resolved. See [[docs/IMPLEMENTATION_MATRIX]] for current executable coverage and the rebuild boundary.

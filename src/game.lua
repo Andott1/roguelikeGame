@@ -9,6 +9,7 @@ local Audio = require("src.audio")
 local Assets = require("src.assets")
 local Combat = require("src.combat")
 local Forge = require("src.forge")
+local FoundryMap = require("src.foundry_map")
 
 local Game = {}
 Game.__index = Game
@@ -50,11 +51,17 @@ local function armorReduction(armor)
 end
 
 function Game.new(args)
+  local verification=os.getenv("CINDERWEAVE_TEST")=="1" or hasArg(args,"--test")
+  for _,suffix in ipairs({"","_FORGE","_SETUP","_UI","_TITLE","_WORLD","_BOSS","_VFX","_TOOLTIP","_HIRES","_INTEGRITY"}) do
+    verification=verification or os.getenv("CINDERWEAVE_SMOKE"..suffix)=="1"
+  end
+  if verification then Save.useMemory({}) end
   local self=setmetatable({state="title",previousState=nil,settingsReturnState=nil,buttons={},profile=Save.loadProfile(),run=nil,combat=nil,forge=nil,levelChoices=nil,result=nil,showFocus=false,helpPage=1,setup={weaver=1,arena=1,temper=0,mode="standard",contract=1,blueprint="storm"},scale=1,offsetX=0,offsetY=0,args=args or {}},Game)
   self.assets=Assets.new()
   UI.setSkin(self.assets.uiTexture)
   self.audio=Audio.new(self.profile.settings)
   self:resize(love.graphics.getDimensions())
+  if os.getenv("CINDERWEAVE_TEST") ~= "1" and (self.profile.settings.displayMode or "windowed") ~= "windowed" then self:applyDisplayMode(self.profile.settings.displayMode) end
   if os.getenv("CINDERWEAVE_TEST") == "1" or hasArg(args,"--test") then self:runSelfTests(); love.event.quit(0) end
   if os.getenv("CINDERWEAVE_SMOKE") == "1" then
     self.setup.weaver=3
@@ -73,6 +80,11 @@ function Game.new(args)
     self.forge.selectedRune=1
     self.smokeTimer=0
     self.smokeFile="smoke-forge.png"
+  elseif os.getenv("CINDERWEAVE_SMOKE_INTEGRITY") == "1" then
+    self:newRun()
+    self:openForge(self.combat)
+    self.smokeTimer=0
+    self.smokeFile="smoke-integrity.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_SETUP") == "1" then
     self.state="setup"
     self.smokeTimer=0
@@ -148,11 +160,48 @@ function Game.new(args)
   return self
 end
 
+function Game:displayModeLabel()
+  local mode=self.profile.settings.displayMode or "windowed"
+  if mode=="borderless" then return "BORDERLESS FULLSCREEN" end
+  if mode=="fullscreen" then return "FULLSCREEN" end
+  return "WINDOWED"
+end
+
+function Game:applyDisplayMode(mode)
+  mode=mode or self.profile.settings.displayMode or "windowed"
+  local currentW,currentH,flags=love.window.getMode()
+  if mode=="windowed" then
+    if flags and flags.fullscreen then currentW=self.windowedWidth or 1280; currentH=self.windowedHeight or 720 else self.windowedWidth=currentW; self.windowedHeight=currentH end
+    love.window.setMode(currentW,currentH,{fullscreen=false,borderless=false,resizable=true,highdpi=true,usedpiscale=true,vsync=1,msaa=2})
+  else
+    if not (flags and flags.fullscreen) then self.windowedWidth=currentW; self.windowedHeight=currentH end
+    local dw,dh=love.window.getDesktopDimensions()
+    love.window.setMode(dw,dh,{fullscreen=true,fullscreentype=(mode=="fullscreen" and "exclusive" or "desktop"),borderless=(mode=="borderless"),resizable=false,highdpi=true,usedpiscale=true,vsync=1,msaa=2})
+  end
+  self.profile.settings.displayMode=mode
+  Save.writeProfile(self.profile)
+  self:resize(love.graphics.getDimensions())
+end
+
+function Game:cycleDisplayMode()
+  local modes={"windowed","borderless","fullscreen"}
+  local current=self.profile.settings.displayMode or "windowed"
+  local index=1
+  for i,value in ipairs(modes) do if value==current then index=i end end
+  self:applyDisplayMode(modes[index%#modes+1])
+end
 function Game:resize(w,h)
   self.scale=math.min(w/C.virtualWidth,h/C.virtualHeight)
   self.offsetX=(w-C.virtualWidth*self.scale)/2
   self.offsetY=(h-C.virtualHeight*self.scale)/2
+  self.worldScale=math.max(1,math.floor(math.min(w/C.worldViewportWidth,h/C.worldViewportHeight)))
+  self.worldOffsetX=(w-C.worldViewportWidth*self.worldScale)/2
+  self.worldOffsetY=(h-C.worldViewportHeight*self.worldScale)/2
   self.dpiScale=love.graphics.getDPIScale()
+  if not self.worldCanvas or self.worldCanvas:getWidth()~=C.worldViewportWidth or self.worldCanvas:getHeight()~=C.worldViewportHeight then
+    self.worldCanvas=love.graphics.newCanvas(C.worldViewportWidth,C.worldViewportHeight)
+    self.worldCanvas:setFilter("nearest","nearest")
+  end
   local density=math.max(1,math.floor(self.scale*self.dpiScale*4+0.5)/4)
   if density~=(self.fontDensity or 0) then
     self.fontDensity=density
@@ -166,6 +215,9 @@ function Game:resize(w,h)
   end
 end
 
+function Game:toWorldViewport(x,y)
+  return (x-self.worldOffsetX)/self.worldScale,(y-self.worldOffsetY)/self.worldScale
+end
 function Game:toVirtual(x,y)
   return (x-self.offsetX)/self.scale,(y-self.offsetY)/self.scale
 end
@@ -175,7 +227,30 @@ function Game:shutdown()
   Save.writeProfile(self.profile)
 end
 
-function Game:newRun(skipState)
+function Game:captureCheckpoint(phase)
+  if not self.run or self.run.practice or self.run.ended then return end
+  local map=self.combat.map
+  self.checkpoint={version=2,phase=phase,run=U.copy(self.run),
+    materials=U.copy(self.combat.materials),rngState=love.math.getRandomState(),
+    map=map and {interactables=U.copy(map.interactables),hazards=U.copy(map.hazards)} or nil}
+end
+
+function Game:saveCheckpoint()
+  if not self.run or self.run.practice or self.run.ended or not self.checkpoint then return false end
+  local ok,err=Save.writeRun(self.checkpoint)
+  self.saveError=not ok and ("Save failed: "..tostring(err)) or nil
+  return ok
+end
+
+function Game:saveAndReturnToTitle()
+  if self:saveCheckpoint() then self.state="title" end
+end
+
+function Game:newRun(skipState,practice)
+  self.result=nil
+  self.levelChoices=nil
+  self.checkpoint=nil
+  self.saveError=nil
   local weaverId=Data.weaverOrder[self.setup.weaver]
   local w=Data.weavers[weaverId]
   local maxHp=w.mods.maxHp or 100
@@ -184,7 +259,7 @@ function Game:newRun(skipState)
   local startRunes={}
   for _,id in ipairs(w.runes) do startRunes[#startRunes+1]={id=id,rank=1} end
   self.run={
-    version=1,weaver=weaverId,arena=Data.arenaOrder[self.setup.arena],temper=self.setup.temper,mode=self.setup.mode,contract=self.setup.contract,blueprint=self.setup.blueprint,
+    version=1,practice=practice or false,pendingInsights=0,weaver=weaverId,arena=Data.arenaOrder[self.setup.arena],temper=self.setup.temper,mode=self.setup.mode,contract=self.setup.contract,blueprint=self.setup.blueprint,
     wave=1,bank=0,seals=0,rerolls=0,principles={},evidence={},inventory={{id="pulse",rank=1},{id="frost",rank=1},{id="on_hit",rank=1}},shopOffers=nil,shopLocks={},
     foci={{id=w.focus,runes=startRunes,mana=Data.foci[w.focus].reservoir,strain=0,cooldown=0}},
     player={x=C.virtualWidth/2,y=C.virtualHeight/2,radius=12,hp=maxHp,maxHp=maxHp,ward=maxWard,maxWard=maxWard,wardDelay=0,invuln=0,speed=195*(1+(w.mods.speed or 0)),facing=1,magnet=68,level=1,xp=0,xpNext=12,stats={power=w.mods.power or 0,haste=0,reach=0,area=0,duration=0,force=0,precision=0,fortune=0,magnet=0,alchemy=w.mods.alchemy or 0,armor=0,evasion=0,stability=0,speed=0}},
@@ -193,22 +268,48 @@ function Game:newRun(skipState)
   self.combat=Combat.new(self,self.run)
   self.forge=nil
   if not skipState then self.state="combat" end
-  self.profile.stats.runs=(self.profile.stats.runs or 0)+1
-  Save.writeProfile(self.profile)
+  if not practice then
+    self.profile.stats.runs=(self.profile.stats.runs or 0)+1
+    Save.writeProfile(self.profile)
+    self:captureCheckpoint("combat_start")
+    self:saveCheckpoint()
+  end
 end
 
 function Game:continueRun()
-  local run=Save.loadRun()
-  if not run then return end
-  self.run=run
-  self.combat=Combat.new(self,run)
-  self.combat.active=false
-  self.forge=Forge.new(self,self.combat,false)
-  self.state="forge"
+  local saved=Save.loadRun()
+  if not saved then return end
+  -- Old saves do not distinguish a cleared Forge from unfinished combat.
+  -- Restart their recorded Surge conservatively rather than silently skipping it.
+  local snapshot=saved.version==2 and saved or {version=2,phase="combat_start",run=saved}
+  if snapshot.phase~="forge" and snapshot.phase~="combat_start" then return end
+  if not snapshot.run or snapshot.run.ended or snapshot.run.practice then return end
+  self.result=nil; self.levelChoices=nil; self.saveError=nil
+  self.run=U.copy(snapshot.run)
+  self.run.pendingInsights=self.run.pendingInsights or 0
+  self.combat=Combat.new(self,self.run)
+  self.run.player=U.copy(snapshot.run.player)
+  self.run.foci=U.copy(snapshot.run.foci)
+  self.combat:refreshFoci()
+  if snapshot.materials then self.combat.materials=setmetatable(U.copy(snapshot.materials),Materials) end
+  if snapshot.map and self.combat.map then
+    self.combat.map.interactables=U.copy(snapshot.map.interactables)
+    self.combat.map.hazards=U.copy(snapshot.map.hazards)
+  end
+  self.forge=nil
+  self.state="combat"
+  if snapshot.phase=="forge" then
+    self.combat.active=false
+    self.combat.waveAccounted=true
+    self.forge=Forge.new(self,self.combat,false)
+    self.state="forge"
+  end
+  if snapshot.rngState then love.math.setRandomState(snapshot.rngState) end
+  self:captureCheckpoint(snapshot.phase)
 end
 
 function Game:openTestChamber()
-  self:newRun(true)
+  self:newRun(true,true)
   self.run.bank=9999
   self.run.seals=9
   self.run.principles={conduction=true,momentum=true,volatility=true,boundaries=true,hunger=true,echoes=true}
@@ -223,23 +324,34 @@ function Game:openTestChamber()
 end
 
 function Game:openForge(combat)
+  if self.run.ended or (self.run.pendingInsights or 0)>0 then return end
   self.combat=combat
+  if combat.waveAccounted then return end
   self.run.stats.kills=self.run.stats.kills+combat.stats.kills
   self.run.stats.damage=self.run.stats.damage+combat.stats.damage
+  combat.waveAccounted=true
+  combat.active=false
   self.forge=Forge.new(self,combat,false)
   self.state="forge"
-  Save.writeRun(self.run)
+  self:captureCheckpoint("forge")
+  self:saveCheckpoint()
 end
 
 function Game:startNextWave()
+  if self.run.ended or self.run.practice or (self.run.pendingInsights or 0)>0 then return end
   if self.run.mode=="endless" and self.run.wave>=12 then self.run.wave=9 else self.run.wave=self.run.wave+1 end
   self.run.rerolls=0
   self.run.shopOffers=nil
   self.combat:startWave(self.run.wave)
   self.state="combat"
+  self:captureCheckpoint("combat_start")
+  self:saveCheckpoint()
 end
 
 function Game:queueLevelUp()
+  if self.run.ended or self.run.player.hp<=0 then return end
+  self.run.pendingInsights=(self.run.pendingInsights or 0)+1
+  if self.levelChoices then return end
   self.levelChoices=self:makeLevelChoices()
   self.state="levelup"
   self.audio:play("level",1)
@@ -288,6 +400,7 @@ function Game:makeLevelChoices()
 end
 
 function Game:chooseLevel(index)
+  if self.run.ended or self.state~="levelup" then return end
   local choice=self.levelChoices and self.levelChoices[index]
   if not choice then return end
   local p=self.run.player
@@ -302,18 +415,31 @@ function Game:chooseLevel(index)
   end
   self.combat:refreshFoci()
   self.levelChoices=nil
-  self.state="combat"
+  self.run.pendingInsights=math.max(0,(self.run.pendingInsights or 1)-1)
+  if self.run.pendingInsights>0 then
+    self.levelChoices=self:makeLevelChoices()
+    self.state="levelup"
+  else
+    self.state="combat"
+    self.combat:checkWaveEnd(0)
+  end
   self.audio:play("select",1.15)
 end
 
 function Game:endRun(won,cause)
-  if not self.run then return end
+  if not self.run or self.run.ended or self.run.practice then return end
+  self.run.ended=true
+  self.run.pendingInsights=0
+  self.levelChoices=nil
+  self.checkpoint=nil
+  if self.combat then self.combat.active=false end
   local reactions=0; for _ in pairs(self.run.stats.reactions) do reactions=reactions+1 end
   local reward=math.max(1,math.floor(self.run.wave/2))+self.run.temper*2+(won and 8 or 0)+math.min(5,reactions)
   self.profile.emberThread=(self.profile.emberThread or 0)+reward
   self.profile.stats.bestSurge=math.max(self.profile.stats.bestSurge or 0,self.run.wave)
   if won then self.profile.stats.wins=(self.profile.stats.wins or 0)+1 end
-  self.result={won=won,cause=cause,reward=reward,wave=self.run.wave,kills=self.run.stats.kills+(self.combat and self.combat.stats.kills or 0),damage=self.run.stats.damage+(self.combat and self.combat.stats.damage or 0),damageTaken=self.run.stats.damageTaken,reactions=reactions,build=U.copy(self.run.foci),deathLog=U.copy(self.run.deathLog)}
+  local pending=self.combat and not self.combat.waveAccounted and self.combat.stats or {kills=0,damage=0}
+  self.result={won=won,cause=cause,reward=reward,wave=self.run.wave,kills=self.run.stats.kills+pending.kills,damage=self.run.stats.damage+pending.damage,damageTaken=self.run.stats.damageTaken,reactions=reactions,build=U.copy(self.run.foci),deathLog=U.copy(self.run.deathLog)}
   Save.clearRun(); Save.writeProfile(self.profile)
   self.state="result"
   self.audio:play(won and "win" or "hurt",won and 1 or 0.6)
@@ -339,12 +465,13 @@ function Game:keypressed(key,scancode,isrepeat)
   if self.state=="combat" then
     if key=="escape" then self.state="pause"
     elseif key=="tab" then self.showFocus=true
+    elseif key=="e" then self.combat:interact()
     elseif key=="f10" then self.combat:skipWave()
     end
-  elseif self.state=="pause" then if key=="escape" then self.state="combat" elseif key=="q" then Save.writeRun(self.run); self.state="title" end
+  elseif self.state=="pause" then if key=="escape" then self.state="combat" elseif key=="q" then self:saveAndReturnToTitle() end
   elseif self.state=="forge" then self.forge:keypressed(key)
   elseif self.state=="levelup" then if key>="1" and key<="3" then self:chooseLevel(tonumber(key)) end
-  elseif self.state=="setup" then if key=="return" or key=="space" then self:newRun() elseif key=="escape" then self.state="title" end
+  elseif self.state=="setup" then if key=="left" then self.setup.weaver=(self.setup.weaver-2)%#Data.weaverOrder+1 elseif key=="right" then self.setup.weaver=self.setup.weaver%#Data.weaverOrder+1 elseif key=="escape" and self.setup.dropdown then self.setup.dropdown=nil elseif key=="return" or key=="space" then self:newRun() elseif key=="escape" then self.state="title" end
   elseif self.state=="result" then if key=="return" or key=="space" or key=="escape" then self.state="title" end
   elseif self.state=="codex" then if key=="escape" then self.state="title" end
   elseif self.state=="settings" then if key=="escape" then self.state=self.settingsReturnState or "title"; self.settingsReturnState=nil end
@@ -357,7 +484,7 @@ function Game:keyreleased(key)
 end
 
 function Game:gamepadpressed(joystick,button)
-  if button=="start" then self:keypressed("escape") elseif button=="back" then self:keypressed("f1") elseif button=="a" and self.state=="levelup" then self:chooseLevel(1) end
+  if button=="start" then self:keypressed("escape") elseif button=="back" then self:keypressed("f1") elseif button=="x" and self.state=="combat" then self.combat:interact() elseif button=="a" and self.state=="levelup" then self:chooseLevel(1) end
 end
 
 function Game:mousepressed(x,y,button)
@@ -371,23 +498,32 @@ function Game:mousepressed(x,y,button)
       elseif id=="codex" then self.state="codex"
       elseif id=="settings" then self.settingsReturnState="title"; self.state="settings"
       elseif id=="pause_settings" then self.settingsReturnState="pause"; self.state="settings"
-      elseif id=="quit" then love.event.quit()
-      elseif id:match("weaver") then self.setup.weaver=tonumber(id:match("%d+"))
-      elseif id:match("arena") then self.setup.arena=tonumber(id:match("%d+"))
-      elseif id=="temper_down" then self.setup.temper=math.max(0,self.setup.temper-1)
-      elseif id=="temper_up" then self.setup.temper=math.min(5,self.setup.temper+1)
-      elseif id=="mode" then local modes={"standard","daily","endless","custom"}; local _,i=U.contains(modes,self.setup.mode); self.setup.mode=modes[i%#modes+1]
-      elseif id=="contract" then self.setup.contract=self.setup.contract%#Data.contracts+1
-      elseif id=="blueprint" then local _,i=U.contains(Data.runeOrder,self.setup.blueprint); self.setup.blueprint=Data.runeOrder[i%#Data.runeOrder+1]
-      elseif id=="start" then self:newRun()
+      elseif id=="quit" then love.event.quit()       elseif id=="weaver_prev" then self.setup.weaver=(self.setup.weaver-2)%#Data.weaverOrder+1
+       elseif id=="weaver_next" then self.setup.weaver=self.setup.weaver%#Data.weaverOrder+1
+       elseif id:match("^weaver%d+$") then self.setup.weaver=tonumber(id:match("%d+"))
+       elseif id=="arena_dropdown" then self.setup.dropdown=self.setup.dropdown=="arena" and nil or "arena"
+       elseif id:match("^arena_option%d+$") then self.setup.arena=tonumber(id:match("%d+")); self.setup.dropdown=nil
+       elseif id=="contract_dropdown" then self.setup.dropdown=self.setup.dropdown=="contract" and nil or "contract"
+       elseif id:match("^contract_option%d+$") then self.setup.contract=tonumber(id:match("%d+")); self.setup.dropdown=nil
+       elseif id=="blueprint_dropdown" then self.setup.dropdown=self.setup.dropdown=="blueprint" and nil or "blueprint"
+       elseif id:match("^blueprint_option%d+$") then self.setup.blueprint=Data.runeOrder[tonumber(id:match("%d+"))]; self.setup.dropdown=nil
+       elseif id=="arena" then self.setup.arena=self.setup.arena%#Data.arenaOrder+1
+       elseif id=="temper_down" then self.setup.temper=math.max(0,self.setup.temper-1)
+       elseif id=="temper_up" then self.setup.temper=math.min(5,self.setup.temper+1)
+       elseif id=="mode" then local modes={"standard","daily","endless","custom"}; local _,i=U.contains(modes,self.setup.mode); self.setup.mode=modes[i%#modes+1]
+       elseif id=="contract" then self.setup.contract=self.setup.contract%#Data.contracts+1
+       elseif id=="blueprint" then local _,i=U.contains(Data.runeOrder,self.setup.blueprint); self.setup.blueprint=Data.runeOrder[i%#Data.runeOrder+1]
+       elseif id=="start" then self:newRun()
       elseif id=="back" then self.state="title"
       elseif id:match("level") then self:chooseLevel(tonumber(id:match("%d+")))
       elseif id=="resume" then self.state="combat"
-      elseif id=="savequit" then Save.writeRun(self.run); self.state="title"
+      elseif id=="savequit" then self:saveAndReturnToTitle()
       elseif id=="result_back" then self.state="title"
-      elseif id:match("setting_") then self:changeSetting(id)
+      elseif id=="display_mode" then self:cycleDisplayMode()
+       elseif id:match("setting_") then self:changeSetting(id)
       elseif id=="settings_back" then self.state=self.settingsReturnState or "title"; self.settingsReturnState=nil
-      elseif id=="help_back" or id=="codex_back" then self.state="title"
+      elseif id=="help_back" then self.state=self.previousState or "title"
+      elseif id=="codex_back" then self.state="title"
       end
       self.audio:play("select",1)
       return
@@ -433,9 +569,21 @@ function Game:changeSetting(id)
   Save.writeProfile(self.profile)
 end
 
-function Game:draw()
-  love.graphics.origin()
+function Game:drawWorldPass()
+  if not self.combat or not self.worldCanvas then return end
+  love.graphics.setCanvas(self.worldCanvas)
   love.graphics.clear(0.01,0.01,0.015,1)
+  love.graphics.push("all")
+  self.combat:drawWorld()
+  love.graphics.pop()
+  love.graphics.setCanvas()
+  love.graphics.push("all")
+  love.graphics.setColor(1,1,1,1)
+  love.graphics.draw(self.worldCanvas,self.worldOffsetX,self.worldOffsetY,0,self.worldScale,self.worldScale)
+  love.graphics.pop()
+end
+
+function Game:drawNativePass()
   love.graphics.push("all")
   love.graphics.translate(self.offsetX,self.offsetY)
   love.graphics.scale(self.scale,self.scale)
@@ -443,23 +591,40 @@ function Game:draw()
   local mouseX,mouseY=self:toVirtual(love.mouse.getPosition())
   UI.beginFrame(mouseX,mouseY)
   self.buttons={}
-  if self.state=="combat" then self.combat:draw(); if self.showFocus then self:drawFocusOverlay() end
+  if self.state=="combat" then
+    self.combat:drawUI()
+    if self.showFocus then self:drawFocusOverlay() end
   elseif self.state=="forge" then self.forge:draw()
   elseif self.state=="title" then self:drawTitle()
   elseif self.state=="setup" then self:drawSetup()
-  elseif self.state=="levelup" then self.combat:draw(); self:drawLevelUp()
-  elseif self.state=="pause" then self.combat:draw(); self:drawPause()
+  elseif self.state=="levelup" then self.combat:drawUI(); self:drawLevelUp()
+  elseif self.state=="pause" then self.combat:drawUI(); self:drawPause()
   elseif self.state=="result" then self:drawResult()
   elseif self.state=="codex" then self:drawCodex()
   elseif self.state=="settings" then self:drawSettings()
-  elseif self.state=="help" then if self.previousState=="combat" and self.combat then self.combat:draw() end; self:drawHelp() end
+  elseif self.state=="help" then
+    if self.previousState=="combat" and self.combat then self.combat:drawUI() end
+    self:drawHelp()
+  end
   UI.drawPendingTooltip()
+  if self.saveError then
+    UI.setColor(C.colors.danger)
+    love.graphics.printf(self.saveError,30,130,C.virtualWidth-60,"center")
+  end
   love.graphics.pop()
+end
+
+function Game:draw()
+  love.graphics.origin()
+  love.graphics.clear(0.01,0.01,0.015,1)
+  local worldState=(self.state=="combat" or self.state=="levelup" or self.state=="pause" or (self.state=="help" and self.previousState=="combat"))
+  if worldState then self:drawWorldPass() end
+  self:drawNativePass()
   if self.smokeCaptureRequested and not self.smokeCaptured then
     self.smokeCaptured=true
     love.graphics.captureScreenshot(function(imageData)
       local fileData=imageData:encode("png")
-      local path=love.filesystem.getWorkingDirectory().."/"..(self.smokeFile or "smoke.png")
+      local path=os.getenv("CINDERWEAVE_SMOKE_OUTPUT") or (love.filesystem.getWorkingDirectory().."/"..(self.smokeFile or "smoke.png"))
       local file=assert(io.open(path,"wb"))
       file:write(fileData:getString())
       file:close()
@@ -468,7 +633,6 @@ function Game:draw()
     end)
   end
 end
-
 function Game:drawMenuBackground(dim)
   love.graphics.clear(C.colors.background)
   if self.assets then self.assets:drawMenuBackdrop(0,0,C.virtualWidth,C.virtualHeight,1) end
@@ -487,7 +651,7 @@ function Game:drawTitle()
   love.graphics.setFont(self.fonts.normal)
   UI.panel(430,205,420,418)
   UI.button("new",475,238,330,52,"NEW CRUCIBLE",true,self.buttons,C.colors.teal,{title="START A NEW RUN",body="Opens run setup. Choose one of eight Weaver starters, one of three material arenas, Temper 0–5, a stored but not-yet-evaluated Contract target, and a Rune Blueprint before Surge 1.",width=390})
-  UI.button("continue",475,302,330,46,"CONTINUE AT FORGE",Save.loadRun()~=nil,self.buttons,C.colors.brassLight,{title="RESUME SAVED FORGE",body=Save.loadRun() and "Loads the last Forge-entry snapshot: Weaver, current Surge, Foci, installed formulas, satchel, Aether, Seals, shop offers, and locks." or "No Forge-entry snapshot exists. The game creates one automatically whenever combat enters the Forge.",width=380})
+  UI.button("continue",475,302,330,46,"CONTINUE CHECKPOINT",Save.loadRun()~=nil,self.buttons,C.colors.brassLight,{title="RESUME CHECKPOINT",body="Restores the latest Forge edits or restarts the saved Surge from its original starting build, health, currency, materials, and random state. Older untagged saves restart their recorded Surge.",width=380})
   UI.button("test",475,360,330,46,"FORMULA TEST CHAMBER",true,self.buttons,C.colors.magenta,{title="UNRESTRICTED BUILD LAB",body="Starts a non-progression Forge with 9,999 Aether, 9 Seals, all current Runes at Rank IV, six Foci, every Principle, and field proof. It cannot advance a run.",width=390})
   UI.button("codex",475,418,330,46,"CODEX",true,self.buttons,C.colors.brass,{title="REACTIONS, MASTERWORKS, AND FORMULAS",body="Shows proven reactions, revealed Masterwork requirements, and the left-to-right rules used by Formula sockets.",width=380})
   UI.button("settings",475,476,330,46,"ACCESSIBILITY & SETTINGS",true,self.buttons,C.colors.brass,{title="ACCESSIBILITY, FEEDBACK, AND AUDIO",body="Adjust effect opacity, screen shake, combat flashes, simulation speed, reaction warnings, enemy assists, and separate Master, Music, and Sound Effects levels.",width=400})
@@ -519,42 +683,80 @@ function Game:arenaContext(id)
 end
 
 function Game:drawSetup()
-  self:drawMenuBackground(0.72)
-  love.graphics.setFont(self.fonts.medium); UI.setColor(C.colors.text); love.graphics.printf("PREPARE THE CRUCIBLE",0,20,C.virtualWidth,"center")
+  self:drawMenuBackground(0.54)
+  love.graphics.setFont(self.fonts.medium); UI.setColor(C.colors.text); love.graphics.printf("PREPARE THE CRUCIBLE",0,18,C.virtualWidth,"center")
   love.graphics.setFont(self.fonts.normal)
-  UI.panel(18,60,780,420,"WEAVER — HOVER A CARD FOR STARTING STATS AND FORMULA")
-  for i,id in ipairs(Data.weaverOrder) do
-    local col=(i-1)%4; local row=math.floor((i-1)/4); local x=32+col*188; local y=96+row*178; local w=Data.weavers[id]
-    local selected=self.setup.weaver==i
-    UI.panel(x,y,174,162,nil,selected)
-    local breath=selected and math.sin(love.timer.getTime()*3+i)*0.018 or 0
-    if not self.assets:drawWeaver(id,x+28,y+82,58,1,false,1+breath,1-breath,selected and breath*0.18 or 0) then UI.setColor(w.color); love.graphics.circle("fill",x+28,y+42,16); love.graphics.polygon("fill",x+28,y+18,x+19,y+37,x+37,y+37) end
-    UI.setColor(C.colors.text); love.graphics.print(w.name,x+60,y+14)
-    love.graphics.setFont(self.fonts.small); UI.setColor(C.colors.brassLight); love.graphics.printf(w.title,x+60,y+38,104,"left")
-    UI.setColor(C.colors.text,0.82); love.graphics.printf(w.runtimeDesc or w.desc,x+10,y+90,154,"left"); love.graphics.setFont(self.fonts.normal)
-    self.buttons["weaver"..i]={x=x,y=y,w=174,h=162,enabled=true}
-    UI.queueTooltip(x,y,174,162,w.name.." · "..w.title,self:weaverContext(id),430)
-  end
-  UI.panel(816,60,446,570,"RUN PARAMETERS",true)
-  UI.setColor(C.colors.muted); love.graphics.print("ARENA",838,98)
-  for i,id in ipairs(Data.arenaOrder) do local y=124+(i-1)*66; local a=Data.arenas[id]; UI.button("arena"..i,838,y,402,54,a.name.."\n"..(a.runtimeDesc or a.desc),true,self.buttons,self.setup.arena==i and C.colors.teal or C.colors.brass,{title=a.name,body=self:arenaContext(id),width=430}) end
-  UI.setColor(C.colors.muted); love.graphics.print("TEMPER",838,334)
-  UI.button("temper_down",838,360,48,42,"−",true,self.buttons,C.colors.brass)
-  UI.setColor(C.colors.text); love.graphics.printf(self.setup.temper.." / 5",894,370,98,"center")
-  UI.button("temper_up",1000,360,48,42,"+",true,self.buttons,C.colors.brass)
-  local temper=self.setup.temper
-  local conversion=temper>=3 and 25 or math.floor((self.profile.settings.aetherConversion or 0.40)*100+0.5)
-  UI.queueTooltip(838,348,210,60,"TEMPER "..temper,string.format("ENEMY BASELINE: +%d%% health · +%d%% damage · +%.1f%% speed before Surge scaling and Settings assists.\nRUN REWARD: +%d Ember Thread at run end.\nMISSED AETHER: %d%% converts to Forge bank; it grants no Insight XP.",temper*10,temper*8,temper*2.5,temper*2,conversion),390)
-  local modeTips={standard="12 Surges using the listed durations, ordinary profile unlocks, and the selected arena/Contract/Blueprint.",daily="Uses a date-derived random seed and 90% Surge duration. Current prototype keeps score locally; network submission is not implemented.",endless="Plays the canonical 12 Surges, then loops Surges 9–12 with +38% enemy health and +15% damage per completed loop.",custom="Uses the same run structure while applying the enemy health, damage, speed, and reaction-arm assists configured in Settings."}
-  UI.button("mode",838,420,402,42,"MODE: "..self.setup.mode:upper(),true,self.buttons,C.colors.magenta,{title=self.setup.mode:upper().." MODE",body=modeTips[self.setup.mode],width=350})
+  local selectedId=Data.weaverOrder[self.setup.weaver]
+  local selected=Data.weavers[selectedId]
+  local arena=Data.arenas[Data.arenaOrder[self.setup.arena]]
   local contract=Data.contracts[self.setup.contract]
-  UI.button("contract",838,470,402,52,"CONTRACT: "..contract.name.."\n"..contract.desc,true,self.buttons,C.colors.brassLight,{title=contract.name,body="AUTHORED CONDITION: "..contract.desc.."\nTARGET VALUE: "..contract.goal..". AUTHORED REWARD: "..contract.reward.." Ember Thread.\nCURRENT PROTOTYPE: setup stores this Contract's index in the run, but completion is not evaluated and the listed reward is not granted yet.",width=410})
   local blueprint=Data.runes[self.setup.blueprint]
-  UI.button("blueprint",838,532,402,42,"BLUEPRINT ×3: "..blueprint.name,true,self.buttons,blueprint.color,{title="BLUEPRINT · "..blueprint.name,body="Multiplies this exact Rune's base Salvage Market draw weight by 3.00 before owned-element, owned-class, and early-Form factors. It does not guarantee the Rune, change its price, or remove alternatives.\nRUNE: "..blueprint.class:upper().." · "..blueprint.desc,width=410})
-  UI.button("back",18,650,160,48,"BACK",true,self.buttons,C.colors.brass,{title="RETURN TO TITLE",body="Leave setup without starting or changing profile progression."})
-  UI.button("start",1002,650,260,48,"ENTER SURGE",true,self.buttons,C.colors.teal,{title="BEGIN SURGE 1",body="Start with "..Data.weavers[Data.weaverOrder[self.setup.weaver]].name.." in "..Data.arenas[Data.arenaOrder[self.setup.arena]].name.." at Temper "..self.setup.temper..". The first Forge-entry autosave occurs after this Surge.",width=380})
-end
 
+  -- PRIMARY FOCUS: one stable row containing all eight Weavers.
+  UI.panel(24,62,1232,304,nil,false)
+  UI.setColor(C.colors.brassLight); love.graphics.print("WEAVER CAROUSEL",48,82)
+  local cardW=138; local cardH=234; local cardGap=6; local cardY=104; local firstX=68
+  UI.button("weaver_prev",24,194,38,52,"P",true,self.buttons,C.colors.brass,{title="PREVIOUS WEAVER",body="Move left through the Weaver carousel."})
+  UI.button("weaver_next",1218,194,38,52,"N",true,self.buttons,C.colors.brass,{title="NEXT WEAVER",body="Move right through the Weaver carousel."})
+  for idx,id in ipairs(Data.weaverOrder) do
+    local w=Data.weavers[id]
+    local x=firstX+(idx-1)*(cardW+cardGap)
+    local hovered=UI.isHovered(x,cardY,cardW,cardH)
+    local isSelected=idx==self.setup.weaver
+    UI.panel(x,cardY,cardW,cardH,nil,isSelected or hovered)
+    self.buttons["weaver"..idx]={x=x,y=cardY,w=cardW,h=cardH,enabled=true}
+    local portraitScale=isSelected and 1.04 or 1
+    local drawn=self.assets and self.assets.drawWeaverAligned and self.assets:drawWeaverAligned(id,x+cardW/2,cardY+181,158,1,false,portraitScale,portraitScale,0)
+    if not drawn then UI.setColor(w.color); love.graphics.circle("fill",x+cardW/2,cardY+110,28) end
+    UI.setColor(C.colors.background,0.88); love.graphics.rectangle("fill",x+5,cardY+180,cardW-10,48,3,3)
+    UI.setColor(isSelected and C.colors.text or C.colors.muted); love.graphics.printf(w.name:upper(),x+6,cardY+185,cardW-12,"center")
+    love.graphics.setFont(self.fonts.small); UI.setColor(isSelected and C.colors.brassLight or C.colors.muted); love.graphics.printf(w.title,x+6,cardY+208,cardW-12,"center"); love.graphics.setFont(self.fonts.normal)
+    if isSelected then
+      UI.setColor(C.colors.cyan,0.95); love.graphics.setLineWidth(2); love.graphics.rectangle("line",x+4,cardY+4,cardW-8,cardH-8,4,4)
+      love.graphics.setFont(self.fonts.small); UI.setColor(C.colors.cyan); love.graphics.print("SELECT",x+9,cardY+9); love.graphics.setFont(self.fonts.normal)
+    elseif hovered then
+      UI.setColor(C.colors.brassLight,0.5); love.graphics.setLineWidth(1); love.graphics.rectangle("line",x+5,cardY+5,cardW-10,cardH-10,4,4)
+    end
+  end
+
+  -- LOWER CONTENT: expanded selected Weaver details and run parameters.
+  local lowerY=378; local lowerH=260
+  UI.panel(24,lowerY,310,lowerH,"SELECTED WEAVER",false)
+  love.graphics.setFont(self.fonts.medium); UI.setColor(C.colors.text); love.graphics.print(selected.name:upper(),46,402); love.graphics.setFont(self.fonts.small); UI.setColor(C.colors.brassLight); love.graphics.print(selected.title,46,428); love.graphics.setFont(self.fonts.normal)
+  UI.setColor(C.colors.muted); love.graphics.printf(selected.desc or selected.runtimeDesc or "",46,456,266,"left")
+  UI.setColor(C.colors.brassLight); love.graphics.print("STARTING BUILD",46,522); UI.setColor(C.colors.muted); love.graphics.printf("Choose a Focus in the Forge, then shape the first Surge around this Weaver's identity.",46,544,266,"left")
+
+  UI.panel(346,lowerY,910,lowerH,"RUN PARAMETERS",false)
+  local leftX=372; local rightX=832; local fieldW=400
+  UI.setColor(C.colors.brassLight); love.graphics.print("ARENA",leftX,414)
+  UI.button("arena_dropdown",leftX,432,fieldW,52,"ARENA: "..arena.name.." v",true,self.buttons,C.colors.brass,{title="ARENA SELECTOR",body=arena.runtimeDesc or arena.desc,width=460})
+  UI.setColor(C.colors.ice); love.graphics.print("BLUEPRINT",rightX,414)
+  UI.button("blueprint_dropdown",rightX,432,fieldW,52,"BLUEPRINT: "..blueprint.name.." v",true,self.buttons,blueprint.color,{title="BLUEPRINT SELECTOR",body=blueprint.desc,width=460})
+  UI.setColor(C.colors.brassLight); love.graphics.print("CONTRACT",leftX,492)
+  UI.button("contract_dropdown",leftX,510,fieldW,52,"CONTRACT: "..contract.name.." v",true,self.buttons,C.colors.brassLight,{title=contract.name,body=contract.desc,width=460})
+  UI.setColor(C.colors.brassLight); love.graphics.print("TEMPER",rightX,492)
+  UI.panel(rightX,510,fieldW,52,nil,false)
+  UI.button("temper_down",rightX+12,520,70,32,"MINUS",true,self.buttons,C.colors.brass)
+  UI.setColor(C.colors.text); love.graphics.printf("TEMPER "..self.setup.temper.." / 5",rightX+100,526,200,"center")
+  UI.button("temper_up",rightX+318,520,70,32,"PLUS",true,self.buttons,C.colors.brass)
+  UI.setColor(C.colors.magenta); love.graphics.print("MODE",leftX,570)
+  UI.button("mode",leftX,588,fieldW,42,"MODE: "..self.setup.mode:upper().." v",true,self.buttons,C.colors.magenta,{title="MODE SELECTOR",body="Cycle between Standard, Daily, Endless, and Custom modes."})
+  UI.setColor(C.colors.muted); love.graphics.printf("Select one Weaver, then choose Arena, Contract, and Blueprint from focused selectors.",rightX,578,400,"left")
+  local dropdown=self.setup.dropdown
+  if dropdown=="arena" then
+    local h=#Data.arenaOrder*34+12; local oy=math.min(486,C.virtualHeight-h-8); UI.panel(leftX,oy,fieldW,h,"SELECT ARENA",true)
+    for j,id in ipairs(Data.arenaOrder) do local a=Data.arenas[id]; UI.button("arena_option"..j,leftX+10,oy+34+(j-1)*34,fieldW-20,28,a.name,true,self.buttons,self.setup.arena==j and C.colors.teal or C.colors.brass) end
+  elseif dropdown=="contract" then
+    local h=#Data.contracts*32+12; local oy=math.min(564,C.virtualHeight-h-8); UI.panel(leftX,oy,fieldW,h,"SELECT CONTRACT",true)
+    for j,c in ipairs(Data.contracts) do UI.button("contract_option"..j,leftX+10,oy+34+(j-1)*32,fieldW-20,26,c.name,true,self.buttons,self.setup.contract==j and C.colors.teal or C.colors.brassLight) end
+  elseif dropdown=="blueprint" then
+    local _,current=U.contains(Data.runeOrder,self.setup.blueprint); local visible=math.min(6,#Data.runeOrder); local start=math.max(1,math.min(current-2,#Data.runeOrder-visible+1)); local finish=math.min(#Data.runeOrder,start+visible-1); local h=(finish-start+1)*30+12; local oy=math.min(486,C.virtualHeight-h-8); UI.panel(rightX,oy,fieldW,h,"SELECT BLUEPRINT",true)
+    for j=start,finish do local id=Data.runeOrder[j]; local r=Data.runes[id]; UI.button("blueprint_option"..j,rightX+10,oy+34+(j-start)*30,fieldW-20,24,r.name,true,self.buttons,id==self.setup.blueprint and C.colors.teal or r.color) end
+  end
+
+  UI.button("back",24,654,210,48,"BACK",true,self.buttons,C.colors.brass,{title="RETURN TO TITLE",body="Leave setup without starting or changing profile progression."})
+  UI.button("start",1008,654,248,48,"ENTER SURGE",true,self.buttons,C.colors.danger,{title="BEGIN SURGE 1",body="Start with "..selected.name.." in "..arena.name.." at Temper "..self.setup.temper..".",width=380})
+end
 function Game:drawLevelUp()
   UI.setColor({0,0,0,0.72}); love.graphics.rectangle("fill",0,0,C.virtualWidth,C.virtualHeight)
   love.graphics.setFont(self.fonts.medium); UI.setColor(C.colors.text); love.graphics.printf("INSIGHT — LEVEL "..self.run.player.level,0,170,C.virtualWidth,"center")
@@ -633,11 +835,12 @@ function Game:drawSettings()
   settingRow(102,216,480,"COMBAT FLASHES","flash",s.flashes or 1,"Brief cast, hit, damage, and boss-phase color washes. Telegraph shapes remain active when this is zero.",C.colors.magenta)
   settingRow(102,270,480,"GAME SPEED","speed",s.gameSpeed,"Combat simulation multiplier, including movement, attacks, materials, and timer. Menus remain real-time.",C.colors.brassLight)
   settingRow(102,324,480,"REACTION ARMING","arm",s.dangerArm or 1,"Warning-time multiplier before player-owned fire and acid can hurt the Weaver.",C.colors.danger)
-  local rw,rh=love.graphics.getDimensions()
-  UI.setColor(C.colors.brassLight);love.graphics.print("NATIVE DISPLAY",102,390)
-  UI.setColor(C.colors.cyan);love.graphics.printf(string.format("%d × %d · %.2f× layout · %.2f× DPI",rw,rh,self.scale,self.dpiScale or 1),102,422,480,"left")
-  UI.setColor(C.colors.muted);love.graphics.printf("The world can move under camera impulse; the HUD remains fixed and rasterizes directly at window resolution.",102,462,450,"left")
-  settingRow(682,116,490,"ENEMY HEALTH","health",s.enemyHealth or 1,"Routine and elite maximum-health multiplier after Surge, Temper, and Endless scaling.",C.colors.danger)
+     local rw,rh=love.graphics.getDimensions()
+   UI.setColor(C.colors.brassLight);love.graphics.print("DISPLAY MODE",102,390)
+   UI.button("display_mode",102,414,480,42,self:displayModeLabel(),true,self.buttons,C.colors.teal,{title="DISPLAY MODE",body="Windowed keeps a resizable window. Borderless Fullscreen fills the desktop without a title bar. Fullscreen uses the display mode. The world keeps nearest integer scaling while text and HUD stay on the native UI pass.",width=430})
+   UI.setColor(C.colors.brassLight);love.graphics.print("NATIVE DISPLAY",102,474)
+   UI.setColor(C.colors.cyan);love.graphics.printf(string.format("%d × %d · world canvas 640 × 360 · integer %d×",rw,rh,self.worldScale or 1),102,500,480,"left")
+   UI.setColor(C.colors.muted);love.graphics.printf("The camera follows the player through the 1280 × 720 world. HUD and text render after the world upscale.",102,530,450,"left")settingRow(682,116,490,"ENEMY HEALTH","health",s.enemyHealth or 1,"Routine and elite maximum-health multiplier after Surge, Temper, and Endless scaling.",C.colors.danger)
   settingRow(682,174,490,"ENEMY DAMAGE","damage",s.enemyDamage or 1,"Routine and elite contact-damage multiplier after Surge and Temper scaling.",C.colors.danger)
   settingRow(682,232,490,"ENEMY SPEED","enemy_speed",s.enemySpeed or 1,"Routine and specialist movement multiplier after Temper scaling.",C.colors.danger)
   UI.setColor(C.colors.brassLight); love.graphics.print("AUDIO MIX",682,304); UI.setColor(C.colors.brass,0.65); love.graphics.rectangle("fill",682,330,490,2)
@@ -686,6 +889,8 @@ function Game:runSelfTests()
     assert(cast and #cast.quads==6 and cast.cellWidth==64 and cast.cellHeight==64,"Focus cast strip failed its 6 × 64px layout contract: "..id)
   end
   assert(self.assets.environmentReady and #self.assets.impacts.quads==8 and #self.assets.combatFeedback.quads==8 and #self.assets.materialFields.quads==8 and #self.assets.fieldStatus.quads==8 and #self.assets.foci.quads==10 and #self.assets.specialistsBosses.quads==8,"Environment, UI texture, Focus, specialist/boss, material, status, impact, or combat-feedback atlas failed to load")
+  assert(self.assets.arenas.foundryMap and FoundryMap.logicalWidth==1280 and FoundryMap.logicalHeight==720 and FoundryMap.viewportWidth==640 and FoundryMap.viewportHeight==360,"Large 1280x720 Crucible Foundry world or 640x360 viewport failed to load")
+  assert(FoundryMap.rooms.center.w>=960 and FoundryMap.rooms.center.h>=520,"Large Crucible Foundry center is not substantially larger")
   assert(self.audio.sounds.cast and self.audio.sounds.charge and self.audio.sounds.enemy_attack and self.audio.sounds.boss_slam and self.audio.sounds.reaction and self.audio.sounds.pickup,"Expanded sound-effect bank failed to synthesize")
   local score=self.audio:ensureMusic("foundry"); assert(score and score.bed and score.pulse and score.pressure and score.boss,"Layered background score failed to synthesize")
   local f=Formula.compile({{id="seek",rank=1},{id="split",rank=1},{id="needle",rank=2},{id="on_hit",rank=1},{id="storm",rank=1},{id="chain",rank=1}},Data.foci.coil,{})
@@ -803,9 +1008,27 @@ function Game:runSelfTests()
   assert(#self.run.inventory==inventoryBeforeSale and self.run.bank==bankBeforeSale+saleValue,"Selling a Satchel Rune did not remove it and credit the exact displayed Aether value")
   local saleSnapshot=table.remove(self.forge.undo); self.forge:restore(saleSnapshot,self.forge.redo)
   assert(#self.run.inventory==inventoryBeforeSale+1 and self.run.bank==bankBeforeSale,"Forge undo did not restore both the sold Rune and its Aether")
-  self:startNextWave()
+     local foundry=FoundryMap
+   assert(foundry:isWalkable(640,360,12),"Foundry center should be walkable")
+   assert(not foundry:isWalkable(500,50,12),"Foundry furnace placement should be solid")
+   assert(not foundry:isWalkable(140,260,12),"Foundry pipe placement should be solid")
+   local blockedX,blockedY=foundry:resolveMovement(100,360,-100,360,12)
+   assert(blockedX==100 and blockedY==360,"Foundry outer movement boundary failed")
+   local clearX,clearY=foundry:resolveMovement(640,360,700,360,12)
+   assert(clearX==700 and clearY==360,"Foundry walkable movement was incorrectly blocked")
+   assert(#foundry.interactables>=4 and #foundry.hazards>=2,"Foundry interactive metadata is incomplete")
+   foundry:resetInteractive()
+   local doorMessage=foundry:interactAt(176,340,64)
+   assert(doorMessage and foundry.interactables[1].open,"Foundry door did not toggle open")
+   assert(foundry:isWalkable(176,340,12),"Open Foundry door remained blocked")
+   foundry:interactAt(176,340,64)
+   assert(not foundry.interactables[1].open,"Foundry door did not toggle closed")
+   local consoleMessage=foundry:interactAt(624,148,64)
+   assert(consoleMessage and foundry.interactables[3].powered,"Foundry console did not toggle powered state")
+   foundry:resetInteractive()self:startNextWave()
   assert(self.state=="combat" and self.run.wave==completedWave+1,"Forge did not transition into the next Surge")
   Save.clearRun()
+  require("tests.run_integrity").run()
   print("CINDERWEAVE_TEST_PASS")
 end
 

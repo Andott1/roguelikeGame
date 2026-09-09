@@ -1,6 +1,6 @@
 ---
 type: test-record
-updated: 2026-08-04
+updated: 2026-09-09
 tags:
   - testing
   - verification
@@ -50,7 +50,39 @@ The current harness verifies:
 - Dragging a same-Rune, same-rank Satchel copy onto an installed socket upgrades that socket in place and consumes the dragged copy.
 - Selling a Satchel Rune credits its exact displayed 50%-base-value return, and Forge undo restores both the Rune and the prior bank.
 
-Latest result: **PASS — 2026-08-04**.
+Latest result: **PASS — 2026-09-09**, LÖVE 11.5 (`lovec.exe`), process exit code 0.
+
+### Run integrity — 2026-09-09
+
+The normal `CINDERWEAVE_TEST=1` harness now also runs `tests/run_integrity.lua`. Verification starts with an empty in-memory save store before loading a profile; profile/run writes and run deletion remain in that store through shutdown. All existing smoke modes also use isolated saves. No real profile or run checkpoint was changed by this verification.
+
+Expected additional output:
+
+```text
+CINDERWEAVE_INTEGRITY_PASS 14 cases
+CINDERWEAVE_TEST_PASS
+```
+
+Verified regression cases:
+
+- Death takes precedence over same-update pickups and wave completion; repeated endRun does not issue another reward.
+- Nested triggered kills award one kill/drop set and one boss Seal.
+- Ember and Acid DoT expire without refreshing themselves; an external hit can reapply the status.
+- Multiple pickups and large XP awards preserve every earned Insight, including at a Surge boundary.
+- Wave and final-result totals count each kill/damage contribution once.
+- Saving during combat restarts the same Surge and rolls back post-checkpoint gains, damage, materials, and door changes; RNG and Ward restore without rerolls or free recovery.
+- Forge purchases, sales, locked and unlocked offers, and RNG survive serialization and Continue.
+- Legacy untagged saves restart their recorded Surge; a failed save keeps the player paused with an error.
+- Masterworks survive refresh, Continue, and the next Surge, and cannot consume a second Seal through repeated evolution.
+- Reroll undo/redo includes bank, reroll count, offers, and RNG; undoing a preceding sale does not leak reroll charges.
+- The normal Forge preview button toggles the preview; nested lock controls do not purchase their containing cards.
+- Test Chamber usage and evolution leave real progression and the existing checkpoint unchanged.
+
+Persistence tests exercise the actual Lua serializer/loader through in-memory bytes. They do not simulate a process crash, disk corruption, or an interrupted filesystem write. Full-run balance remains a manual check.
+
+Rendering checks: **PASS — 2026-09-09**, title and normal Forge screenshots generated through `lovec.exe` and inspected. `CONTINUE CHECKPOINT` fits its button; the normal Forge retains the `TEST: ON` control, shop locks, and Ready action. Screenshots are available in this task's output folder as `integrity-title.png` and `integrity-forge.png`; existing vault evidence images were preserved.
+
+For a normal Forge smoke fixture use `CINDERWEAVE_SMOKE_INTEGRITY=1`. Optional `CINDERWEAVE_SMOKE_OUTPUT` sets an absolute PNG output path so a verification run need not replace existing screenshots.
 
 ## Rendering smoke checks
 

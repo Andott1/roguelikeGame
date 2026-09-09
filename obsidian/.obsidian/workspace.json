@@ -55,7 +55,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "catalyst",
+                "query": "",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -76,8 +76,7 @@
               "title": "Bookmarks"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -185,7 +184,7 @@
       "bases:Create new base": false
     }
   },
-  "active": "53530a065ff998ec",
+  "active": "df268e2765ec2c9d",
   "lastOpenFiles": [
     "docs/CINDERWEAVE_GAME_DESIGN_SPEC.md",
     "open-questions/OPEN_QUESTIONS.md",

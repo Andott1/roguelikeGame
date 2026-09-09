@@ -1,6 +1,169 @@
-# Changelog
+## 2026-09-09 — Legacy run-integrity fixes
 
-## 2026-08-05 — Answer audit and modular Crucible Foundry direction
+### Fixed
+
+- Made death and final rewards terminal and idempotent; stopped same-update pickups and wave completion from overriding results.
+- Made nested triggered kills award one drop set and boss Seal; stopped burn/Acid ticks refreshing their own durations.
+- Queued every earned Insight, blocked wave exit until choices finish, and corrected cumulative wave/result accounting.
+- Reapplied persistent Masterwork bonuses during compilation and rejected repeat awakening.
+- Added version-2 Forge/start-of-Surge checkpoints with run resources, RNG, materials, and map interaction state. Mid-combat Continue restarts the saved Surge without retaining later gains. Older untagged saves conservatively restart their recorded Surge.
+- Preserved Forge edits and unlocked offers across Continue. Included rerolls, locks, evolution, and RNG in economic undo/redo; prioritized lock-button hit testing and fixed the preview button returning to title.
+- Kept Test Chamber activity out of progression and real run saves. Isolated test/smoke persistence in memory, added save-error feedback, and corrected the field manual Return action.
+
+### Verification
+
+- LÖVE 11.5 native harness: `CINDERWEAVE_TEST_PASS`, including `CINDERWEAVE_INTEGRITY_PASS 14 cases`.
+- Title and normal-Forge rendering smoke tests passed; both screenshots inspected.
+- No expedition rebuild, map-navigation change, formula-language expansion, or new balance target is included.
+
+## 2026-08-17 — Priority bounded-expedition rebuild plan
+
+### Added
+
+- Added `docs/BOUNDED_EXPEDITION_REBUILD.md` as the priority design record for the seeded three-front expedition, untimed shelters, four attack families/elements, weapon rank and rarity model, landmark functions, economy, and hybrid procedural-generation pipeline.
+
+### Changed
+
+- Routed the vault home, project status, decision log, implementation matrix, legacy GDD, and open-question workbook to the new priority design track.
+- Marked the current executable and staged art milestones as legacy references until the smaller rebuild prototype contract is accepted.
+
+### Verification
+
+- Documentation-only change; runtime tests were not required.
+- Obsidian links and the edited Markdown diff were checked locally.
+
+## 2026-08-14 â€” Simplified Selected Weaver details
+### Changed
+- Removed the Role label and value from the Selected Weaver panel.
+- Moved Starting Build upward so the identity description and build guidance remain inside the card without clipping.## 2026-08-14 Ã¢â‚¬â€ Removed setup Summary panel
+### Changed
+- Removed the read-only Run Summary panel from Prepare the Crucible to eliminate lower-section crowding.
+- Expanded the Selected Weaver details panel and Run Parameters panel across the freed horizontal space.
+- Increased selector widths and Temper control spacing so values and helper text have room to read without clipping.## 2026-08-14 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Prepare the Crucible reference UX pass
+### Changed
+- Reworked setup into a full-width eight-Weaver carousel followed by aligned Selected Weaver, Run Parameters, and Summary panels.
+- Added stable portrait-card sizing, stronger selected-card cyan treatment, restrained bronze normal states, and orange Enter Surge emphasis.
+- Reorganized Arena and Blueprint on the first selector row, Contract and Temper on the second, and Mode on the third to match the supplied UX brief.## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Weaver card baseline alignment
+### Fixed
+- Added visible-foot baseline compensation for the transparent padding differences in the eight 96 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 96 Weaver cells.
+- Lowered the setup portrait into the identity card and aligned every carousel Weaver to one shared sprite baseline above its name and title.
+- Preserved the gameplay `drawWeaver` anchor and scoped the compensated anchor to the setup UI.
+### Verification
+- Cell bounds measured from `weaverModels-Sheet.png`; visible bottoms range from 89 to 91 pixels within each 96-pixel cell.# Changelog## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Updated Weaver sprite sheet integration
+### Changed
+- Switched the Weaver atlas from `game_assets/sprites/weavers.png` to `game_assets/sprites/weaverModels-Sheet.png`.
+- Configured the new sheet as a 4 by 2 atlas with 96 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 96 cells and nearest-neighbor filtering, matching the agreed pixel-art production contract.
+### Verification
+- Confirmed the updated sheet is 384 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 192 pixels, yielding eight 96 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 96 Weaver cells.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Prepare the Crucible layout cleanup
+### Fixed
+- Reordered the left Weaver identity card so the model image appears above the Weaver name and type.
+- Changed the carousel layout so the selected Weaver remains in the center slot while adjacent models wrap around it.
+- Replaced decorative Unicode arrows, diamonds, dropdown markers, and symbols with ASCII labels such as PREV, NEXT, ARENA, MODE, MINUS, PLUS, BACK, and ENTER SURGE.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Prepare the Crucible setup smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Prepare the Crucible reference layout
+### Changed
+- Refined the setup screen to match the approved composition with a tall left Weaver identity card, a broad horizontal carousel, and the selected Weaver emphasized at the right side.
+- Reorganized run parameters into a single Arena/Contract/Blueprint row plus a Mode/Temper row.
+- Added the reference-style bottom action bar with Back, contextual guidance, and Enter Surge.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Prepare the Crucible setup smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Prepare the Crucible UX redesign
+### Changed
+- Replaced the dense multi-row Weaver card grid with a horizontal Weaver carousel and previous/next controls.
+- Added a persistent left-side Weaver details panel showing the selected model, title, description, role, and selection context.
+- Replaced stacked Arena, Contract, and Blueprint toggles with compact dropdown selectors; Blueprint dropdowns show a focused window around the current selection.
+- Added left/right keyboard navigation for the Weaver carousel and Escape to close an open selector.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Prepare the Crucible setup smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Foundry interactive elements
+### Added
+- Added two proximity-interactive doors, two powered consoles, and two animated slag-vent hazard strips to the Foundry map metadata.
+- Added E and gamepad X interaction dispatch, door collision opening/closing, console state toggles, hazard animation, and cooldown-based player damage.
+- Added runtime self-test assertions for interactive metadata, door toggling, open-door walkability, and console power state.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Crucible Foundry smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Native 32ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â32 Foundry tiles
+### Changed
+- Replaced the previous generated-atlas crop with the project-native `game_assets/tilesets/Tile.png` and `Wall.png` files.
+- Rebased the central arena display grid to 30ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â16 native 32ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â32 tiles, covering the 960ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â512 central arena surface within the 1280ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â720 world.
+- Kept nearest-neighbor filtering and aligned the same 32ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â32 perimeter grid with player collision checks.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Crucible Foundry smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Manual Crucible Foundry floor-and-wall tiling
+### Added
+- Added `game_assets/environment/crucible-foundry-tileset.png` from the supplied atlas.
+- Added a deterministic 60ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â33 arena grid of 16ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â16 logical tiles at the existing central-arena footprint.
+- Selected one floor source rect and one brass-framed wall source rect from the atlas, cached as nearest-filtered quads.
+- Connected the tile perimeter to the same movement collision contract so the visible wall border and blocked movement agree.
+### Changed
+- The Foundry combat world now calls `Map:drawTileset()` instead of drawing the composite blueprint image when the tileset is available. The blueprint remains a fallback only.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Crucible Foundry smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Crucible Foundry collision metadata
+### Added
+- Metadata-driven solid-tile collision for the Foundry placements, including furnaces, pipes, consoles, and destructible cracked walls.
+- Room and portal-based walkable boundaries for the 1280 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 720 world.
+- Axis-separated player movement resolution that slides along valid edges and prevents crossing solid placements or leaving the connected room graph.
+### Verification
+- Foundry center, furnace, pipe, outer-boundary, and clear-movement assertions added to the automated self-test.
+- Love2D automated runtime harness: PASS.
+- Crucible Foundry combat smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Full-window presentation and display modes
+### Changed
+- Corrected the fullscreen/windowed presentation so the 640 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 360 world canvas is centered and enlarged only by integer multiples, with intentional letterboxing when a windowed client area is not an exact multiple.
+- Added persistent Windowed, Borderless Fullscreen, and Fullscreen modes with runtime switching from the settings screen.
+- Borderless Fullscreen uses the desktop surface without a title bar; Fullscreen uses the displayÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s exclusive mode; Windowed restores the last windowed dimensions.
+### Verification
+- Love2D automated runtime harness: PASS.
+- 1920 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 1080 high-resolution smoke test: PASS.
+- Settings-screen smoke test: PASS.
+- `git diff --check`: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Two-pass 640ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â360 world renderer
+### Added
+- A 640 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 360 nearest-filtered internal world canvas for the 1280 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 720 Foundry world.
+- Integer-centered canvas scaling to the window, with letterboxing where the window is not an exact multiple.
+- A separate native-resolution UI pass so HUD values, labels, tooltips, menus, and other text are not rendered through the coarse world canvas.
+### Changed
+- World camera transforms and mouse aiming now operate through the internal viewport while UI hit-testing remains on the native virtual/UI layout.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Combat smoke test after two-pass rendering: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Larger Crucible Foundry world and viewport camera
+### Changed
+- Reframed the Foundry map as a 1280 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 720 logical world, twice the 640 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 360 viewport in both axes, so the player can traverse a larger environment while retaining the existing character sprite scale.
+- Added a clamped player-follow camera transform, world-space mouse aiming conversion, and larger-world arena bounds for Foundry combat and enemy spawning.
+- Replaced the 640 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 360 map export with `game_assets/environment/crucible-foundry-large-world-1280x720.json`, including viewport metadata and the expanded 64 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 36 tile grid.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Crucible Foundry combat smoke test: PASS.
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Crucible Foundry expanded-center map slice
+### Added
+- A deterministic 640 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 360 logical Crucible Foundry map module with a 32 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 18 grid, room bounds, portals, tile types, tile placements, spawn points, and collision metadata.
+- A portable JSON export at `game_assets/environment/crucible-foundry-expanded-640x360.json`.
+- An expanded-center Foundry blueprint backdrop with the central combat chamber substantially larger than the surrounding utility rooms.
+### Changed
+- The runtime loads the expanded Foundry blueprint with nearest-neighbor filtering and uses the expanded center bounds for Foundry movement and enemy spawning while retaining the existing illustrated fallback if the new asset is unavailable.
+### Verification
+- Love2D automated runtime harness: PASS.
+- Foundry combat smoke test: PASS.
+- Exported JSON parse and 32 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 18 grid validation: PASS.
+
+## 2026-08-05 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Answer audit and modular Crucible Foundry direction
 
 ### Added
 
@@ -17,7 +180,7 @@
 
 - Documentation links, answer counts, and the modular prompt record were reviewed. No runtime code or asset consumption changed, so the latest executable and render verification results remain unchanged.
 
-## 2026-08-04 — Centralized open-question workbook
+## 2026-08-04 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Centralized open-question workbook
 
 ### Added
 
@@ -35,17 +198,17 @@
 - Canonical question and attachment paths were checked, old active links were removed, and the unchanged executable state was preserved.
 - No question was answered and no prototype fixture was promoted to a decision.
 
-## 2026-08-04 — Pixel-art production standard
+## 2026-08-04 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Pixel-art production standard
 
 ### Added
 
-- Canonical [[docs/PIXEL_ART_PRODUCTION_STANDARD]] covering the 640 × 360 integer-scaled world target, native-resolution information UI, asset-family cells and occupied bounds, palette/cluster rules, motion policy, environment hierarchy, conversion workflow, and quality gates.
+- Canonical [[docs/PIXEL_ART_PRODUCTION_STANDARD]] covering the 640 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 360 integer-scaled world target, native-resolution information UI, asset-family cells and occupied bounds, palette/cluster rules, motion policy, environment hierarchy, conversion workflow, and quality gates.
 - A whole-game style reference and separate Crucible Foundry, Drowned Archive, and Glass Garden pixel-art references under `assets/pixel-style-reference/`.
 
 ### Changed
 
 - Pixel art is now the required final direction for every asset family; the current illustrated runtime families are explicitly transitional fallbacks during piece-by-piece conversion.
-- Weavers are identified as the next conversion family under a 96 × 96 cell and bottom-center-anchor contract.
+- Weavers are identified as the next conversion family under a 96 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 96 cell and bottom-center-anchor contract.
 - The vault home, contributor rules, GDD, pipeline, implementation matrix, status, codebase map, and decision log now distinguish the accepted production destination from the currently executable hybrid renderer and assets.
 
 ### Verification
@@ -53,30 +216,30 @@
 - Documentation and the four reference-image paths were checked. No runtime code or current asset consumption changed, so automated and render-smoke results remain unchanged.
 - Open gameplay questions remain unresolved.
 
-## 2026-08-04 — Pixel Focus bases and cast animation
+## 2026-08-04 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Pixel Focus bases and cast animation
 
 ### Added
 
-- A nearest-filtered 10 × 1 pixel Focus base strip with ten 64 × 64 runtime cells.
-- Ten named six-frame cast strips, each using six 64 × 64 cells in left-to-right playback order.
+- A nearest-filtered 10 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 1 pixel Focus base strip with ten 64 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 64 runtime cells.
+- Ten named six-frame cast strips, each using six 64 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 64 cells in left-to-right playback order.
 - A shared Focus animation state that drives both the orbiting device and its HUD icon on every successful cast.
 
 ### Changed
 
 - Focus drawing now transforms the complete active frame as one square quad, preserving the existing player orbit and local axial rotation without synthesizing rotated pixel frames.
-- Ordinary casts play frames 1–6 once and return to base; Beam holds frame 6 until its persistent 0.44-second visual ends.
+- Ordinary casts play frames 1ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ6 once and return to base; Beam holds frame 6 until its persistent 0.44-second visual ends.
 - The prior painted Focus atlas remains a safe base fallback, while missing cast strips fall back to the corresponding pixel base cell.
 - Removed the legacy dark orbit ring that was drawn over each Focus sprite; the procedural shape remains only as a missing-asset fallback.
 
 ### Verified
 
-- All eleven supplied sheets passed their fixed-size contracts: one 640 × 64 base strip and ten 384 × 64 cast strips.
+- All eleven supplied sheets passed their fixed-size contracts: one 640 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 64 base strip and ten 384 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 64 cast strips.
 - Automated Love2D checks passed base/cast atlas counts, ordinary one-shot playback, Beam final-frame holding, and all prior gameplay coverage.
 - The combat render smoke passed and was visually inspected for pixel Focus orbit/HUD rendering and preserved whole-quad rotation.
 - The post-removal combat capture was inspected to confirm that orbiting Focus artwork is no longer crossed by a dark circular overlay.
 - Open design questions remain unchanged.
 
-## 2026-08-02 — Installed Rune fusion and Satchel sales
+## 2026-08-02 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Installed Rune fusion and Satchel sales
 
 ### Added
 
@@ -92,10 +255,10 @@
 ### Verified
 
 - Automated Love2D checks passed drag-to-merge, exact sale credit, sale undo, and all prior gameplay coverage.
-- The updated Forge capture was regenerated and visually inspected at 1280 × 720.
+- The updated Forge capture was regenerated and visually inspected at 1280 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 720.
 - Open design questions remain unchanged.
 
-## 2026-08-02 — Bounded projectiles, elemental parity, and Formula clarity
+## 2026-08-02 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Bounded projectiles, elemental parity, and Formula clarity
 
 ### Added
 
@@ -120,7 +283,7 @@
 - Built-in image generation supplied both new atlases; exact prompts and source/runtime/preview paths are recorded in [[docs/ART_ASSET_PIPELINE]].
 - Open design questions remain unchanged.
 
-## 2026-08-02 — Combat feedback, material effects, and camera polish
+## 2026-08-02 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Combat feedback, material effects, and camera polish
 
 ### Added
 
@@ -144,7 +307,7 @@
 - Settings, ordinary combat, final-boss combat, and dedicated staged-VFX captures passed and were visually inspected.
 - Open design questions remain unchanged.
 
-## 2026-08-02 — Illustrated world, textured UI, and layered audio
+## 2026-08-02 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Illustrated world, textured UI, and layered audio
 
 ### Added
 
@@ -164,10 +327,10 @@
 ### Verified
 
 - Automated Love2D runtime suite passed.
-- Title, settings, setup, Forge, tooltip, combat, Glass Garden world, Drowned Archive boss, and 1920 × 1080 captures passed and were visually inspected.
+- Title, settings, setup, Forge, tooltip, combat, Glass Garden world, Drowned Archive boss, and 1920 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 1080 captures passed and were visually inspected.
 - Built-in image generation supplied the new source plates and atlases; chroma-key character sheets were converted with the documented helper and retained for provenance.
 
-## 2026-08-02 — Forge visual grammar and directional facing
+## 2026-08-02 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Forge visual grammar and directional facing
 
 ### Added
 
@@ -193,11 +356,11 @@
 - Automated Love2D runtime suite passed.
 - Combat, Forge, and selected-Rune placement-preview captures passed and were visually inspected.
 
-## 2026-08-01 — Native-resolution and contextual UI pass
+## 2026-08-01 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Native-resolution and contextual UI pass
 
 ### Fixed
 
-- Removed final-frame nearest-neighbor upscaling of the fixed 1280 × 720 canvas, which pixelated the complete UI in larger windows.
+- Removed final-frame nearest-neighbor upscaling of the fixed 1280 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 720 canvas, which pixelated the complete UI in larger windows.
 - Corrected misleading Vitality help that referred to unimplemented evasion and stated the Armor/Ward damage order incorrectly.
 - Corrected Forge lock help to match its current-visit lifetime and Test Chamber cadence displays to include reset, repeat, Haste, and Stability modifiers.
 
@@ -214,9 +377,9 @@
 ### Verified
 
 - Automated Love2D runtime suite passed.
-- Combat, Forge, setup, Rune-tooltip, and 1920 × 1080 rendering captures passed and were visually inspected.
+- Combat, Forge, setup, Rune-tooltip, and 1920 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 1080 rendering captures passed and were visually inspected.
 
-## 2026-08-01 — Static-sprite deformation art pass
+## 2026-08-01 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Static-sprite deformation art pass
 
 ### Added
 
@@ -231,7 +394,7 @@
 - Art direction now treats one static cutout plus code deformation as the default locomotion model.
 - Combat, setup, Forge, and tooltip verification captures were regenerated and inspected.
 
-## 2026-08-01 — Initial illustrated asset and tooltip pass
+## 2026-08-01 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Initial illustrated asset and tooltip pass
 
 ### Added
 
@@ -248,14 +411,14 @@
 - Routine enemies, the player, projectiles, pickups, impact bursts, Overload, and Forge preview now use runtime art.
 - Mouse hover coordinates now respect virtual-canvas scaling.
 
-## 2026-08-01 — Dedicated Obsidian vault
+## 2026-08-01 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Dedicated Obsidian vault
 
 - Moved the canonical `docs/`, mockup attachments, verification captures, status, decision log, and Obsidian configuration under `projectroot/obsidian`.
 - Kept Love2D runtime files at the project root.
 - Added a root contributor-routing file and updated all project/vault links.
 - Preserved every unresolved Section 43 question without changing its fixture or status.
 
-## 2026-08-01 — Playable Love2D systems prototype
+## 2026-08-01 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Playable Love2D systems prototype
 
 ### Added
 
