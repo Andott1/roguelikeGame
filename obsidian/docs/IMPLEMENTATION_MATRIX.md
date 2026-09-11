@@ -1,6 +1,6 @@
 ---
 type: implementation-matrix
-updated: 2026-09-09
+updated: 2026-09-10
 tags:
   - implementation
   - source-of-truth
@@ -8,10 +8,79 @@ tags:
 
 # GDD implementation matrix
 
-> [!IMPORTANT]
-> Gameplay rebuild planning is active. This matrix records the legacy executable's verified coverage; it is not the implementation queue where it conflicts with [[docs/BOUNDED_EXPEDITION_REBUILD]]. Add a dedicated rebuild slice only after that document's prototype contract is accepted.
+## 2026-09-11 - Repository cleanup
 
-**2026-09-09 maintenance verification:** The LÖVE harness and 14 run-integrity regressions pass. This maintenance changes the legacy runtime only; no rebuild slice is claimed.
+Removed 48 untracked validation/tooling outputs; runtime assets and executable tests are preserved. Earlier capture/log labels below record historical verification, not retained files. Native suite rerun after cleanup: **70 cases pass**. New checks should keep concise results in Markdown and use ignored/local output paths.
+
+## 2026-09-11 - Rune pixel icons
+
+[[RUNE_PIXEL_ICONS]] is implemented: 36 transparent 48px PNGs, lazy nearest-filtered loading, Forge/shared card integration and procedural fallback for structural or unavailable icons. **70 cases pass**, including all-Rune dimensions/transparency/render validation. Contact sheet and native 720p Forge inspected; human recognition/visual acceptance pending.
+
+## 2026-09-11 - Satchel upgrades
+
+[[SATCHEL_UPGRADES]] is implemented: individual one-tier upgrades plus explicit bulk pairing to IV across all satchel filters/pages, paginated preview, controller buttons and atomic undo/redo. Equipped and reserve builds remain untouched. **69 cases pass**; native single/bulk renders inspected. This supersedes socket-only merge coverage below.
+
+## 2026-09-11 - Focus storage and sales
+
+[[FOCUS_STORAGE_AND_SALES]] is implemented: six active plus two inactive reserve Foci, complete-build swaps, storage, sales returning Runes, destination-aware purchases, checkpoint preservation and transactional undo/redo. Delete/Backspace removal is integrated. **66 native cases pass**, including reserve inactivity, save restoration, capacity/last-equipped refusal and keyboard/controller handlers. 720p/1080p management renders inspected; human balance/physical-controller testing pending.
+
+## 2026-09-11 - Forge quick actions
+
+[[FORGE_QUICK_ACTIONS]] is implemented: one-action equip with retained satchel focus, direct region jumps and installed-target upgrades with recursive lower-tier satchel donors. Atomic refusal, tier conservation, installed-Rune preservation and one-step undo/redo are covered. **62 native cases pass**; 720p preview inspected. Physical-controller feel remains unverified.
+
+## 2026-09-11 - Native setup composition and dropdowns
+
+[[SETUP_COMPOSITION_IMPLEMENTATION]] is implemented: Forge-aligned setup surfaces, per-option tooltips, dedicated popup hit testing, outside-click consumption, all-Blueprint paging and keyboard/controller selection. **59 native cases pass**; 720p/1080p setup and tooltip captures inspected. Existing gameplay rules unchanged; physical-controller feel not verified.
+
+## 2026-09-11 - Native Forge composition
+
+[[FORGE_COMPOSITION_IMPLEMENTATION]] supersedes the mockup-only and old Forge layout rows: approved composition integrated with real Build/Shop controls, payload paging, tiered socket merges, filtered inventory paging, undo/redo and spatial keyboard/controller navigation. **55 native cases pass**; inspected native 720p/1080p captures. Animated test preview is not implemented; physical-controller and owner validation of the native result remain pending.
+
+## Forge composition review deliverable
+
+Historical deliverable: [[FORGE_COMPOSITION_MOCKUPS]] supplied four browser states and eight exports. The owner subsequently approved them; native integration is recorded above. The 50-case result described that earlier mockup milestone.
+
+## Forge visual acceptance — pending
+
+The owner rejected the current sprite/font composition. [[FORGE_UI_REFERENCE_RESEARCH]] records inspected reference screens and a proposed Build/Shop composition. Research complete; mockups and the proposed layout are not implemented or accepted. Earlier automated/render checks establish executable coverage, not usability approval.
+
+## 2026-09-10 - PixelCode font
+
+PixelCode typography is integrated across game UI, using regular 12/14 and bold 20/40 sizes with mono hinting and density-aware loading. 50 native cases pass; Forge rendering checked at 720p and 1080p.
+
+## Forge sprite skin
+
+[[FORGE_SPRITE_SKIN]] is implemented with four atlas styles, nearest-filtered nine-slice rendering and procedural fallback. 50 native cases pass, including corner-pixel preservation across widths. Inspected Forge at 720p and 1080p; existing slot/merge controls retain their geometry.
+
+
+## Forge workbench coverage
+
+[[FORGE_WORKBENCH]] is implemented: no automatic satchel merging; explicit socket merging with transactional preview/undo; tiers in satchel, sockets, shop and payload; connected paginated payload cards; persistent last-test result and trace. **49 native cases pass**, including two new merge/preview cases. Native 720p/1080p captures inspected. Physical-controller and owner evaluation of this new design remain unrun.
+
+
+## Latest maintenance coverage
+
+[[PIXEL_UI_AND_RENDER_AUDIT]] supersedes the earlier 44-case verification count: **47 named cases pass**. Reaction labels are guaranteed at floater creation; actual Shatter and sustained eight-starter effect drawing are regression-tested. Shared native UI now has flat square panels/bars, named paginated Rune cards and distinct new Rune symbols. Filtered inventory hit targets are tested. Forge/combat 720p and setup 1080p renders are inspected. Human usability remains unrun.
+
+
+## Arena foundation v2 - current executable baseline
+
+Selected under the user's complete-work-order delegation. See [[ARENA_SPELL_RULES_V2]] for actual rules and [[ARENA_FOUNDATION_IMPLEMENTATION]] for rationale and evidence.
+
+| Area | Status | Evidence / limits |
+|---|---|---|
+| Familiar content | Implemented baseline | 36 Runes, seven Foci, eight Weavers; historical IDs/art retained |
+| Safe basics and explicit risk | Implemented | Mixed-source fire/acid regressions; Field and Dangerous tests |
+| Scoped program compiler/runtime | Implemented | Double Cast, Repeat, Delay, nested events, finite Summon; full-tree costs and bounded scheduling |
+| Editor and preview | Implemented | Group copy/move, free End Group, pagination, tree/trace, isolated Test Cast; inspected native Forge render |
+| Focus roles | Mechanically verified | Two suitable-program comparisons for each role, with role disabled as control; not win-rate balance |
+| Weaver identities | Implemented baseline | All starters compile and work with alternate Focus; targeted personal-rule tests |
+| Shop/upgrades | Implemented tuning | Affordable early Bolt, selected shared pool, rank costs, executed Masterwork scaling |
+| Saves/integrity | Verified | Separate v2 namespace, old file preservation, start-wave rollback, exact Forge save; 14 integrity tests retained |
+| Stress/engine checks | Automated fixture passed | Six active Foci for 20 simulated seconds; global queue/helper/Field/projectile limits, death cleanup |
+| Human validation | Unrun | Six-person naming/prediction study, physical-controller editing and multi-run balance |
+
+**2026-09-10 verification:** native harness passes 44 named cases (14 integrity + 10 expedition + 20 foundation) and built-in assertions. Inspected v2 Forge/setup/combat screenshots are in [[TESTING]]. The older production table below is historical breadth; this v2 table controls current spell/content claims. Expedition Stage A remains preserved and shelved.
 
 Legend:
 
@@ -19,6 +88,21 @@ Legend:
 - 🟡 Representative: the system exists with prototype breadth or simplified content.
 - 📋 Production target: documented but not production-complete.
 - ⏸ Discussion-gated: no final implementation decision until user discussion.
+
+## Shelved expedition v0.1 — historical Stage A coverage
+
+| Stage | Status | Deliverable | Exit evidence required |
+|---|---|---|---|
+| Contract and research | ✅ docs only | Versioned scope; `EXP-01`–`EXP-12`; first-party comparison | Documentation/link consistency checked; no gameplay validation implied |
+| A — Run skeleton | ✅ Playable skeleton | `src/expedition.lua`, `src/expedition_map.lua`, `src/expedition_view.lua`, `Data.expedition`; separate entry/save; three clocks, placeholder bosses, shelters/results | 10 native cases pass, including an actual timed full run; six inspected renders. No full-content/human balance claim |
+| B — Build and pressure | ⏸ Shelved; not started | Four chassis, ranks/rarities, five roles, XP/Aether, shops/recovery | Budget arithmetic, deterministic transactions, complete controller navigation |
+| C — Environment and opportunities | ⏸ Shelved; not started | Two biomes, three weather patterns, six reactions, 3 major/8 minor sites | Reachability in each weather/site state; bounded reactions and once-only rewards |
+| D — Prototype validation | ⏸ Shelved; not started | Seed corpus and local human playtests | Seeds 0–99; all weather orders; three testers/two runs each; measured route/build outcomes |
+| Later procedural terrain | 📋 Outside v0.1 | Graph → climate → CA → repair → WFC | Revisit only after stage D; retain deterministic fallback and connectivity requirements |
+
+Detailed fixtures and acceptance: [[EXPEDITION_PROTOTYPE_V0_1]]. Research: [[EXPEDITION_REFERENCE_RESEARCH]]. Stage A has dedicated test evidence in [[TESTING]]; legacy integrity tests alone do not prove rebuild coverage. Stage A does not implement the four-family build economy or material weather effects.
+
+## Arena executable coverage and historical production targets
 
 | GDD area | Status | Executable evidence | Next work |
 |---|---|---|---|
@@ -66,4 +150,4 @@ Legend:
 | Telemetry/privacy | 📋 | Policy documented | Opt-in UI and anonymous event schema |
 | Risks/acceptance | ✅ docs | GDD plus runtime tests | Maintain gates |
 | Post-launch co-op/mods | 📋 | Explicitly off 1.0 critical path | Separate prototypes later |
-| Open questions | ⏸ | The canonical workbook contains 35 Answered and 72 Unanswered entries plus a dated readiness audit; no attachments were present at review | Propagate complete answers and delegated project-judgment decisions; keep dependent, deferred, and unanswered entries discussion-gated |
+| Open questions | ⏸ Legacy production scope | Historical August audit recorded 35 Answered and 72 Unanswered; EXP-01–EXP-12 now resolve the v0.1 subset under delegated authority | Use the prototype contract for that slice; preserve unrelated dependent/deferred questions |

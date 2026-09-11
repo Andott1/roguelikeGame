@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "open-questions/OPEN_QUESTIONS.md",
+                "file": "docs/EXPEDITION_PROTOTYPE_V0_1.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "OPEN_QUESTIONS"
+              "title": "EXPEDITION_PROTOTYPE_V0_1"
             }
           }
         ]
@@ -184,10 +184,16 @@
       "bases:Create new base": false
     }
   },
-  "active": "df268e2765ec2c9d",
+  "active": "53530a065ff998ec",
   "lastOpenFiles": [
-    "docs/CINDERWEAVE_GAME_DESIGN_SPEC.md",
+    "docs/verification/expedition-stage-a-title.png",
+    "docs/verification/expedition-stage-a-result.png",
+    "docs/verification/expedition-stage-a-shelter.png",
+    "docs/verification/expedition-stage-a-setup.png",
+    "docs/verification/expedition-stage-a-boss.png",
+    "docs/verification/expedition-stage-a-field.png",
     "open-questions/OPEN_QUESTIONS.md",
+    "docs/CINDERWEAVE_GAME_DESIGN_SPEC.md",
     "docs/FORMULA_LANGUAGE.md",
     "docs/IMPLEMENTATION_MATRIX.md",
     "docs/RESEARCH_SYNTHESIS.md",
@@ -201,8 +207,6 @@
     "assets/mockups/cinderweave-final-boss.png",
     "assets/mockups",
     "assets",
-    "docs/verification/runtime-forge.png",
-    "docs/verification/runtime-combat.png",
     "docs/verification/README.md",
     "docs/verification",
     "docs/TESTING.md",
@@ -210,12 +214,9 @@
     "docs/DECISION_LOG.md",
     "docs/CODEBASE_MAP.md",
     "docs",
-    "docs/verification/runtime-combat-initial.png",
-    "smoke-combat.png",
     "CHANGELOG.md",
     "STATUS.md",
     "AGENTS.md",
-    "smoke-forge.png",
     "src/game.lua",
     "src/forge.lua",
     "src/combat.lua",

@@ -1,7 +1,13 @@
 # Cinderweave
 
-> [!CAUTION]
-> This specification describes the legacy prototype direction. [[docs/BOUNDED_EXPEDITION_REBUILD]] is the priority gameplay-planning authority while the new bounded-expedition design is under discussion.
+> [!IMPORTANT]
+> Arena v2 update, 2026-09-10: the user delegated completion of the recommended work order. [[ARENA_FOUNDATION_IMPLEMENTATION]] records the selected subset and implementation evidence; [[ARENA_SPELL_RULES_V2]] controls current arena semantics. Proposal-only language, audit findings and old content counts below preserve their earlier scope. They do not override the new runtime contract.
+
+> [!IMPORTANT]
+> Latest design discussion: [[FOCUS_RUNE_FOUNDATION_RESEARCH]]. Focus/Rune foundations precede Weaver selection; basic spells safe with optional high-risk self-damage is accepted direction. The historical ordinary self-damage, content counts and names below are not finalized overhaul rules.
+
+> [!IMPORTANT]
+> The fixed-arena direction is current again as of 2026-09-10; expedition development is shelved. This GDD remains the arena baseline with historical, unfinalized production targets. [[WEAVER_RUNE_RESEARCH]] and [[ARENA_WEAVER_RUNE_PROPOSAL]] record the latest research and proposed changes. Specific roster and v2 grammar rules are not approved or implemented. [[FORMULA_LANGUAGE]] and [[IMPLEMENTATION_MATRIX]] distinguish current behavior from targets.
 
 > **Program the storm. Survive the fallout.**
 

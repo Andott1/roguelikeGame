@@ -7,14 +7,14 @@ local UI = require("src.ui")
 local Forge = {}
 Forge.__index = Forge
 
-local rarityPrice = {common=18,uncommon=32,rare=58,mythic=100}
+local rarityPrice = {common=12,uncommon=24,rare=48,mythic=80}
 local classNames = {form="ATTACK",element="EFFECT",vector="MODIFIER",logic="TRIGGER",utility="SUPPORT"}
 local classRole = {
   form="ATTACK · What this Focus casts.",
   element="EFFECT · Added to every hit before a Trigger is checked.",
   vector="MODIFIER · Changes shots, movement, range, or area.",
   logic="TRIGGER · Starts a second effect when its condition happens.",
-  utility="SUPPORT · Ward, push, pickups, or ground control.",
+  utility="SUPPORT · Shield, push, pickups, or ground control.",
 }
 
 local classOrder={"form","element","vector","logic","utility"}
@@ -29,7 +29,7 @@ local targetingText = {
 
 local valueLabels = {
   split="extra projectiles",pierce="extra penetrations",wide="area-vector strength",chain="potential conductive jumps",
-  ward="Ward restored",repel="push strength",excavate="ground-hit damage",magnetize="pickup pull strength",
+  ward="Shield restored",repel="push strength",excavate="ground-hit damage",magnetize="pickup pull strength",
   transmute="material-claim strength",oil_bloom="oil deposited",repeat_cast="extra primary casts",
 }
 
@@ -51,6 +51,7 @@ end
 function Forge.new(game, combat, testOnly)
   local self=setmetatable({game=game,combat=combat,run=combat.run,testOnly=testOnly or false,buttons={},selectedFocus=1,selectedRune=nil,dragRune=nil,runeFilter="all",testTime=0,testOn=true,undo={},redo={},message="",messageTime=0,previewCompiled=nil,previewRunes=nil,previewSlot=nil},Forge)
   self.run.shopLocks=self.run.shopLocks or {}
+  self.run.reserveFoci=self.run.reserveFoci or {}
   if not self.run.shopOffers then self:generateOffers(false) end
   return self
 end
@@ -104,7 +105,7 @@ function Forge:makeOffer(slot, forceType)
   local kind=forceType
   if not kind then
     local roll=love.math.random()
-    if #self.run.foci<C.maxFoci and roll<0.17 then kind="focus" elseif roll<0.88 then kind="rune" else kind="principle" end
+    if self:canBuyFocus() and roll<0.17 then kind="focus" elseif roll<0.88 then kind="rune" else kind="principle" end
   end
   if kind=="focus" then
     local id=Data.focusOrder[love.math.random(#Data.focusOrder)]
@@ -112,13 +113,13 @@ function Forge:makeOffer(slot, forceType)
     local detail=#self.run.foci<3 and string.format("You use %d of %d Focus slots, so a new independent cast is more likely.",#self.run.foci,C.maxFoci) or "This Focus offers a different role from your equipped Foci."
     return {kind="focus",id=id,rarity="uncommon",price=math.floor(rarityPrice.uncommon*(1+0.04*(wave-1))),locked=false,reason=reason,reasonDetail=detail}
   elseif kind=="principle" then
-    local ids={}; for id in pairs(Data.principles) do if not self.run.principles[id] then ids[#ids+1]=id end end
-    if #ids==0 then for id in pairs(Data.principles) do ids[#ids+1]=id end end
+    local ids={}; for id in U.stablePairs(Data.principles) do if not self.run.principles[id] then ids[#ids+1]=id end end
+    if #ids==0 then for id in U.stablePairs(Data.principles) do ids[#ids+1]=id end end
     local id=ids[love.math.random(#ids)]
-    return {kind="principle",id=id,rarity="rare",price=math.floor(rarityPrice.rare*(1+0.04*(wave-1))),locked=false,reason="MASTERWORK KEY",reasonDetail="Principles occupy no socket. In the current prototype they satisfy a named Masterwork requirement after matching Form/Element ranks and field proof."}
+    return {kind="principle",id=id,rarity="rare",price=math.floor(rarityPrice.rare*(1+0.04*(wave-1))),locked=false,reason="MASTERWORK",reasonDetail="Principles occupy no socket. In the current prototype they satisfy a named Masterwork requirement after matching Form/Element ranks and field proof."}
   else
     local class=forceType=="form" and "form" or nil
-    local id=self:randomRune(class)
+    local id=class=="form" and "needle" or self:randomRune(class)
     local rarity=(Data.runes[id].class=="logic" and "uncommon" or "common")
     local weight,reasons=self:runeWeightDetails(id)
     return {kind="rune",id=id,rank=1,rarity=rarity,price=math.floor(rarityPrice[rarity]*(1+0.04*(wave-1))),locked=false,reason=reasons[1]:upper(),reasonDetail=table.concat(reasons,"; "),weight=weight}
@@ -174,7 +175,7 @@ end
 
 function Forge:snapshot()
   return {
-    foci=U.copy(self.run.foci),inventory=U.copy(self.run.inventory),bank=self.run.bank,
+    foci=U.copy(self.run.foci),reserveFoci=U.copy(self.run.reserveFoci or {}),inventory=U.copy(self.run.inventory),bank=self.run.bank,
     shopOffers=U.copy(self.run.shopOffers),principles=U.copy(self.run.principles),seals=self.run.seals,
     rerolls=self.run.rerolls,rngState=love.math.getRandomState(),
   }
@@ -190,6 +191,9 @@ function Forge:restore(snapshot,target)
   if not snapshot then return end
   target[#target+1]=self:snapshot()
   self.run.foci=U.copy(snapshot.foci); self.run.inventory=U.copy(snapshot.inventory)
+  self.run.reserveFoci=U.copy(snapshot.reserveFoci or {})
+  self.storageSelection=nil;self.swapReserve=nil
+  self.satchelInspectIndex=nil;self.lastSatchelMerge=nil
   if snapshot.bank~=nil then self.run.bank=snapshot.bank end
   if snapshot.shopOffers then self.run.shopOffers=U.copy(snapshot.shopOffers) end
   if snapshot.principles then self.run.principles=U.copy(snapshot.principles) end
@@ -203,13 +207,8 @@ function Forge:restore(snapshot,target)
 end
 
 function Forge:addRune(id,rank)
+  if not Data.runes[id] or Data.runes[id].structural then return end
   rank=rank or 1
-  for i,entry in ipairs(self.run.inventory) do
-    if entry.id==id and entry.rank==rank and rank<4 then
-      table.remove(self.run.inventory,i)
-      return self:addRune(id,rank+1)
-    end
-  end
   self.run.inventory[#self.run.inventory+1]={id=id,rank=rank}
   self:setMessage(Data.runes[id].name.." added to satchel")
 end
@@ -218,11 +217,15 @@ function Forge:buy(slot)
   local offer=self.run.shopOffers[slot]
   if not offer then return end
   if self.run.bank<offer.price then self:setMessage("Not enough Aether") return end
-  if offer.kind=="focus" and #self.run.foci>=C.maxFoci then self:setMessage("All six Focus slots are occupied") return end
+  if offer.kind=="focus" and not self:canBuyFocus() then self:setMessage("Six equipped and two reserves are full. Sell a Focus first.") return end
   self:pushUndo()
   self.run.bank=self.run.bank-offer.price
   if offer.kind=="rune" then self:addRune(offer.id,offer.rank)
-  elseif offer.kind=="focus" then self.run.foci[#self.run.foci+1]={id=offer.id,runes={},mana=Data.foci[offer.id].reservoir,strain=0,cooldown=0}; self.selectedFocus=#self.run.foci; self:setMessage(Data.foci[offer.id].name.." acquired")
+  elseif offer.kind=="focus" then
+    local list=#self.run.foci<C.maxFoci and self.run.foci or self.run.reserveFoci
+    list[#list+1]={id=offer.id,runes={},mana=Data.foci[offer.id].reservoir,strain=0,cooldown=0,purchasePrice=offer.price}
+    if list==self.run.foci then self.selectedFocus=#list end
+    self:setMessage(Data.foci[offer.id].name..(list==self.run.foci and " equipped" or " added to reserves"))
   elseif offer.kind=="principle" then self.run.principles[offer.id]=true; self:setMessage(Data.principles[offer.id].name.." learned") end
   self.run.shopOffers[slot]=self:makeOffer(slot)
   self.game.audio:play("buy",1)
@@ -232,7 +235,7 @@ end
 
 function Forge:sellValue(entry)
   local rune=entry and Data.runes[entry.id]
-  if not rune then return 0 end
+  if not rune or rune.structural then return 0 end
   local rarity=rune.class=="logic" and "uncommon" or "common"
   return math.floor(rarityPrice[rarity]*0.5*(2^((entry.rank or 1)-1)))
 end
@@ -265,7 +268,8 @@ function Forge:installRune(inventoryIndex,slot)
   local focus=self.run.foci[self.selectedFocus]
   if not focus then return end
   local fd=Data.foci[focus.id]
-  if slot>fd.capacity then self:setMessage("That socket is outside this Focus's capacity") return end
+  local count=0;for _,e in ipairs(focus.runes) do if not Data.runes[e.id].structural then count=count+1 end end
+  if (not focus.runes[slot] or Data.runes[focus.runes[slot].id].structural) and count>=fd.capacity then self:setMessage("That Focus has no free sockets") return end
   if slot>#focus.runes+1 then self:setMessage("Fill formula sockets from left to right") return end
   local entry=self.run.inventory[inventoryIndex]
   if not entry then return end
@@ -276,6 +280,7 @@ function Forge:installRune(inventoryIndex,slot)
   end
   self:pushUndo()
   if installed and installed.id==entry.id and installed.rank==entry.rank and installed.rank<4 then
+    self.mergeFlash={focus=self.selectedFocus,slot=slot,untilTime=love.timer.getTime()+0.7}
     installed.rank=installed.rank+1
     table.remove(self.run.inventory,inventoryIndex)
     self.selectedRune=nil; self.dragRune=nil
@@ -285,7 +290,7 @@ function Forge:installRune(inventoryIndex,slot)
     self:commit()
     return
   end
-  if focus.runes[slot] then self.run.inventory[#self.run.inventory+1]=focus.runes[slot] end
+  if focus.runes[slot] and not Data.runes[focus.runes[slot].id].structural then self.run.inventory[#self.run.inventory+1]=focus.runes[slot] end
   focus.runes[slot]=entry
   table.remove(self.run.inventory,inventoryIndex)
   self.selectedRune=nil; self.dragRune=nil
@@ -300,7 +305,7 @@ function Forge:removeRune(slot)
   local focus=self.run.foci[self.selectedFocus]
   if not focus or not focus.runes[slot] then return end
   self:pushUndo()
-  self.run.inventory[#self.run.inventory+1]=focus.runes[slot]
+  if not Data.runes[focus.runes[slot].id].structural then self.run.inventory[#self.run.inventory+1]=focus.runes[slot] end
   table.remove(focus.runes,slot)
   self.combat:refreshFoci()
   self.game.audio:play("remove",1.02-slot*0.025)
@@ -415,7 +420,10 @@ function Forge:previewPlacement(focus,slot,inventoryIndex)
   local maxed=installed and installed.id==entry.id and installed.rank==entry.rank and installed.rank>=4
   local merging=installed and installed.id==entry.id and installed.rank==entry.rank and installed.rank<4
   if merging then installed.rank=installed.rank+1 elseif not maxed then runes[slot]=U.copy(entry) end
-  local compiled=Formula.compile(runes,Data.foci[focus.id],self.run.player.stats)
+  local compiled=Formula.compileProgram(runes,Data.foci[focus.id],self.run.player.stats)
+  if focus.masterwork and Data.masterworks[focus.masterwork] then
+    compiled.damage=compiled.damage*1.45;compiled.strain=compiled.strain*0.82
+  end
   return compiled,runes,maxed and "MAX RANK" or (merging and ("MERGE TO "..string.rep("I",installed.rank)) or formulaState(compiled)),merging,maxed
 end
 
@@ -454,16 +462,23 @@ function Forge:drawRuneInventory()
     if active then UI.setColor(accent); love.graphics.rectangle("fill",x+5,111,22,2,1,1) end
   end
   love.graphics.setFont(self.game.fonts.normal)
+  local total=0;for _,entry in ipairs(self.run.inventory) do if self.runeFilter=="all" or Data.runes[entry.id].class==self.runeFilter then total=total+1 end end
+  self.inventoryPage=math.min(self.inventoryPage or 0,math.max(0,math.ceil(total/10)-1));self.inventoryFilteredCount=total
   local shown=0
   for inventoryIndex,entry in ipairs(self.run.inventory) do
     local rune=Data.runes[entry.id]
     if self.runeFilter=="all" or rune.class==self.runeFilter then
-      local col=shown%5; local row=math.floor(shown/5); shown=shown+1
-      if row<7 then
-        local x,y=28+col*44,124+row*49
-        UI.iconRune(rune,x,y,38,entry.rank,self.selectedRune==inventoryIndex)
-        self.buttons["inventory:"..inventoryIndex]={x=x,y=y,w=38,h=38,enabled=true}
-        UI.queueTooltip(x,y,38,38,rune.name.."  "..string.rep("I",entry.rank),self:runeDetail(entry.id,entry.rank).."\nDRAG: INSTALL / MERGE\nCLICK: SELECT",340)
+      local col=shown%2;local row=math.floor(shown/2)-(self.inventoryPage or 0)*5;shown=shown+1
+      if row>=0 and row<5 then
+        local x,y=28+col*112,124+row*60
+        local selected=self.selectedRune==inventoryIndex
+        UI.button("inventory:"..inventoryIndex,x,y,104,54,"",true,self.buttons,selected and UI.runeClassColor(rune.class) or nil)
+        UI.iconRune(rune,x+8,y+5,22,nil,false)
+        love.graphics.setFont(self.game.fonts.small);UI.setColor(UI.runeClassColor(rune.class))
+        love.graphics.printf("TIER "..({"I","II","III","IV"})[entry.rank],x+34,y+8,62,"left")
+        for pip=1,4 do UI.setColor(pip<=entry.rank and C.colors.brassLight or C.colors.panel);love.graphics.rectangle("fill",x+34+(pip-1)*11,y+24,8,3) end
+        UI.setColor(C.colors.text);love.graphics.printf(rune.name,x+4,y+31,96,"center")
+        UI.queueTooltip(x,y,104,54,rune.name.."  "..string.rep("I",entry.rank),self:runeDetail(entry.id,entry.rank).."\nDRAG: INSTALL / MERGE\nCLICK: SELECT",340)
       end
     end
   end
@@ -668,7 +683,7 @@ function Forge:offerPurchaseText(offer)
     return string.format("PURCHASE: %s\nCURRENT FIT: %d open sockets across %d equipped Foci. Runes before a Trigger change the main cast; Runes after it form the triggered effect.\nBANK AFTER PURCHASE: %d Aether.",destination,free,#self.run.foci,after)
   elseif offer.kind=="focus" then
     local fd=Data.foci[offer.id]
-    return string.format("PURCHASE: Adds Focus slot %d with %d empty sockets and full Mana. It casts independently after you install an Attack or executable Support Rune.\nBANK AFTER PURCHASE: %d Aether.",#self.run.foci+1,fd.capacity,after)
+    return string.format("PURCHASE: %s / %d empty sockets. Only equipped Foci cast. Swap or sell in the Foci view.\nBANK AFTER PURCHASE: %d Aether.",self:focusPurchaseDestination(),fd.capacity,after)
   else
     local owned=self.run.principles[offer.id]
     return string.format("PURCHASE: %s It occupies no Focus socket and remains active for this run.\nBANK AFTER PURCHASE: %d Aether.",owned and "Already recorded; buying another copy adds no second stack." or "Records this Principle for Masterwork eligibility.",after)
@@ -685,7 +700,7 @@ function Forge:offerTooltip(offer,index)
     detail=self:runeDetail(offer.id,offer.rank or 1).."\nBUY: "..action
   elseif offer.kind=="focus" then
     local fd=Data.foci[offer.id]
-    detail=string.format("%s FOCUS · %d SOCKETS · %.2fs\n%s\n%s\n%s\nBUY: FOCUS SLOT %d",fd.role:upper(),fd.capacity,fd.interval,fd.summary,fd.pairs,targetingText[fd.targeting] or fd.targeting,#self.run.foci+1)
+    detail=string.format("%s FOCUS · %d SOCKETS · %.2fs\n%s\n%s\n%s\nBUY: %s",fd.role:upper(),fd.capacity,fd.interval,fd.summary,fd.pairs,targetingText[fd.targeting] or fd.targeting,self:focusPurchaseDestination())
   else
     detail="NO SOCKET  ·  RUN-WIDE\nMasterwork requirement: "..Data.principles[offer.id].name.."."
   end
@@ -699,16 +714,18 @@ function Forge:drawShop()
   UI.panel(14,526,1252,180,"SALVAGE MARKET · BUY 1–4 · HOVER FOR EXACT EFFECT · L LOCK · R REROLL")
   for i,offer in ipairs(self.run.shopOffers) do
     local x=28+(i-1)*236
-    UI.setColor(C.colors.panel2); love.graphics.rectangle("fill",x,558,224,126,6,6)
+    if not UI.nineSlice("socket",x,558,224,126,12) then UI.setColor(C.colors.panel2); love.graphics.rectangle("fill",x,558,224,126,6,6) end
     if offer.kind=="rune" then UI.iconRune(Data.runes[offer.id],x+10,566,38,offer.rank or 1,false)
     elseif offer.kind=="focus" and self.game.assets and self.game.assets:drawFocus(offer.id,x+28,584,38,1,self.testTime*0.10) then
     else UI.setColor(offer.kind=="focus" and Data.foci[offer.id].color or C.colors.magenta); love.graphics.circle("fill",x+28,584,13); love.graphics.circle("line",x+28,584,18) end
-    UI.setColor(C.colors.text); love.graphics.printf(self:offerName(offer),x+54,570,154,"left")
+    local title=offer.kind=="rune" and Data.runes[offer.id].name or self:offerName(offer);local font=love.graphics.getFont();if font:getWidth(title)>126 then while font:getWidth(title.."...")>126 do title=title:sub(1,-2) end;title=title.."..." end
+    UI.setColor(C.colors.text); love.graphics.print(title,x+54,570)
     love.graphics.setFont(self.game.fonts.small)
-    UI.setColor(C.colors.muted); love.graphics.printf(self:offerDesc(offer),x+12,600,200,"left")
+    if offer.kind=="rune" then UI.setColor(C.colors.brassLight);love.graphics.print("TIER "..({"I","II","III","IV"})[offer.rank or 1],x+54,590) end
+    UI.setColor(C.colors.muted); local desc=self:offerDesc(offer);local _,lines=love.graphics.getFont():getWrap(desc,200);while #lines>2 do table.remove(lines) end;love.graphics.printf(table.concat(lines,"\n"),x+12,611,200,"left")
     love.graphics.setFont(self.game.fonts.normal)
     UI.setColor(C.colors.cyan); love.graphics.print(offer.price.." A",x+12,656)
-    local fit=offer.kind=="focus" and "NEW FOCUS" or (offer.kind=="principle" and "MASTERWORK KEY" or ((offer.weight or 1)>1.2 and "MATCHES BUILD" or "NEW OPTION"))
+    local fit=offer.kind=="focus" and "NEW FOCUS" or (offer.kind=="principle" and "MASTERWORK" or ((offer.weight or 1)>1.2 and "MATCHES BUILD" or "NEW OPTION"))
     UI.setColor(C.colors.brassLight); love.graphics.printf(fit,x+72,655,137,"right")
     self.buttons["shop:"..i]={x=x,y=558,w=224,h=126,enabled=true}
     UI.queueTooltip(x,558,224,126,self:offerName(offer),self:offerTooltip(offer,i),430)
@@ -742,5 +759,11 @@ function Forge:draw()
   end
   if self.messageTime>0 then UI.setColor(C.colors.brassLight); love.graphics.printf(self.message,280,34,610,"center") end
 end
+
+require("src.spell_editor")(Forge)
+require("src.forge_workbench")(Forge)
+require("src.forge_quick_actions")(Forge)
+require("src.forge_composition")(Forge)
+require("src.forge_storage")(Forge)
 
 return Forge

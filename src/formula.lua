@@ -141,9 +141,9 @@ function Formula.compile(entries, focusData, playerStats)
 
   local projectileForm=result.form=="needle" or result.form=="mortar" or result.form=="familiar"
   for _,vector in ipairs({"split","seek","return","orbit","spiral"}) do
-    if result.vectors[vector] and not projectileForm then result.errors[#result.errors+1]=title(vector).." works with Needle, Mortar, or Familiar." end
+    if result.vectors[vector] and not projectileForm then result.errors[#result.errors+1]=title(vector).." works with Bolt or Bomb." end
   end
-  if result.vectors.pierce and not (projectileForm or result.form=="beam") then result.errors[#result.errors+1]="Pierce works with Needle, Mortar, Familiar, or Beam." end
+  if result.vectors.pierce and not (projectileForm or result.form=="beam") then result.errors[#result.errors+1]="Pierce works with Bolt, Bomb, or Beam." end
   if result.vectors.chain then result.errors[#result.errors+1]="Place Chain after a Trigger or If Wet." end
 
   local statPower=1+((playerStats and playerStats.power) or 0)
@@ -179,7 +179,12 @@ function Formula.compile(entries, focusData, playerStats)
   return result
 end
 
+function Formula.compileProgram(entries,focus,stats)
+  return require("src.spell_program").compile(entries,focus,stats,Formula.compile)
+end
+
 function Formula.name(compiled)
+  if compiled and compiled.version==2 then return compiled.valid and compiled.name or "Incomplete spell" end
   if not compiled or not compiled.valid then return "Incomplete formula" end
   local base=table.concat(compiled.steps," > ")
   if compiled.trigger then
@@ -190,11 +195,12 @@ function Formula.name(compiled)
 end
 
 function Formula.explain(compiled)
+  if compiled and compiled.version==2 then return compiled.valid and ("Costs the full tree up front, including conditional branches. "..compiled.actions.." bounded actions. Basic spells are safe; Dangerous fields can hurt you.") or table.concat(compiled.errors," ") end
   if not compiled or not compiled.valid then return compiled and table.concat(compiled.errors," ") or "Incomplete formula." end
   local sentence="This Focus "..(formActions[compiled.form] or "casts")
   if compiled.element then sentence=sentence.." and applies "..title(compiled.element) end
   sentence=sentence.."."
-  if compiled.utilities.ward then sentence=sentence..string.format(" It restores %.0f Ward.",compiled.utilities.ward) end
+  if compiled.utilities.ward then sentence=sentence..string.format(" It restores %.0f Shield.",compiled.utilities.ward) end
   if compiled.utilities.repel then sentence=sentence.." It pushes nearby enemies away." end
   if compiled.utilities.magnetize then sentence=sentence.." It pulls nearby Aether toward you." end
   if compiled.utilities.transmute then sentence=sentence.." It converts nearby hostile ground to your control." end
@@ -216,7 +222,7 @@ function Formula.explain(compiled)
     sentence=sentence..condition
     if compiled.payload.element then sentence=sentence.." "..title(compiled.payload.element).." strikes that target" end
     if compiled.payload.form then sentence=sentence.." it casts "..title(compiled.payload.form) end
-    if compiled.payload.utilities.ward then sentence=sentence..string.format(" it restores %.0f Ward",compiled.payload.utilities.ward) end
+    if compiled.payload.utilities.ward then sentence=sentence..string.format(" it restores %.0f Shield",compiled.payload.utilities.ward) end
     if compiled.payload.utilities.repel then sentence=sentence.." it pushes nearby enemies" end
     if compiled.payload.utilities.excavate then sentence=sentence..string.format(" it deals %.0f ground damage",compiled.payload.utilities.excavate) end
     local jumps=math.floor(compiled.payload.vectors.chain or 0)
@@ -268,7 +274,7 @@ function Formula.validateAll()
     if not w then
       errors[#errors+1]="Missing Weaver "..id
     else
-      local compiled=Formula.compile(w.runes,Data.foci[w.focus],{})
+      local compiled=Formula.compileProgram(w.runes,Data.foci[w.focus],{})
       if not compiled.valid then errors[#errors+1]="Invalid starter for "..id..": "..table.concat(compiled.errors,", ") end
     end
   end

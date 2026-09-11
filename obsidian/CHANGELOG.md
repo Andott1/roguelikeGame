@@ -1,3 +1,94 @@
+## 2026-09-11 - Clean validation outputs before commit
+
+Removed 48 untracked captures/logs, temporary metadata and one-off PowerShell/JavaScript export tools. Kept runtime assets, tests, source art and canonical evidence. Repaired vault references and added scoped ignore rules. 70 native cases pass after cleanup without producing another retained log.
+
+## 2026-09-11 - Generate and integrate 48px Rune icons
+
+Created 36 individually generated, transparent 48 x 48 pixel Rune icons. Added nearest-filtered native loading with prior-symbol fallback; preserved source masters, exact prompts and export tooling. Contact sheet and native Forge visually inspected; 70 cases pass including full icon coverage/transparency/render validation. [[docs/RUNE_PIXEL_ICONS]].
+
+## 2026-09-11 - Add individual and bulk satchel upgrades
+
+Added Upgrade one / U and Merge all / G with ingredient/result previews and one-step undo. Individual upgrades retain separate copies for different Foci; bulk merging cascades matching pairs to IV and preserves leftovers. Equipped/reserve builds remain untouched. Updated the owner's earlier socket-only rule. 69 native cases pass; native previews inspected. [[docs/SATCHEL_UPGRADES]].
+
+## 2026-09-11 - Add Focus reserves, swaps and sales
+
+Added the Foci management view with six equipped slots, two inactive reserves and build comparison. Purchases use reserves when equipped slots are full. Free swaps preserve builds; selling returns socketed Runes and refunds 50% of the paid price (12 Aether for starter/older Foci). Transactions include undo/redo and checkpoint preservation. Delete/Backspace now removes socketed Runes. 66 native cases pass; 720p/1080p renders inspected. [[docs/FOCUS_STORAGE_AND_SALES]].
+
+## 2026-09-11 - Reduce Forge input travel
+
+Added Enter/A quick equip with retained satchel focus, Space/X manual-placement jump and Home/R3 region switching. Installed Runes now upgrade directly from matching satchel ingredients, recursively combining lower tiers without staging sockets. Inspector previews ingredients and costs; each upgrade is one undo transaction. 62 native cases pass; 720p preview inspected. [[docs/FORGE_QUICK_ACTIONS]].
+
+## 2026-09-11 - Redesign Prepare the Crucible and fix dropdown input
+
+Aligned setup portraits, selectors, buttons and local tooltips with the new Forge style. Added exclusive dropdown hit testing so background controls cannot steal option clicks or receive dismissal clicks. All options have hover/focus descriptions; Blueprint paging exposes every Rune, and Mode now has a real dropdown. 59 native cases pass; native 720p/1080p captures inspected. [[docs/SETUP_COMPOSITION_IMPLEMENTATION]].
+
+## 2026-09-11 - Implement approved Forge mockups
+
+Integrated native Build/Shop views with horizontal tiered sockets, compact satchel, contextual Rune/payload inspector, explicit merge comparisons, spatial keyboard/controller navigation and isolated test results. Preserved transactional editing and purchases; gated hidden shop shortcuts and fixed Masterwork preview totals. Added approved filled Rune silhouettes with existing-symbol fallbacks and additional PixelCode sizes. 55 native cases pass; 720p/1080p captures inspected. [[docs/FORGE_COMPOSITION_IMPLEMENTATION]].
+
+## 2026-09-10 - Forge composition mockups
+
+Created four state-switching review fixtures with PixelCode and existing Focus art; exported eight 720p/1080p images. Reworked hierarchy, ordered sockets, nested payload, merge comparison and spacious Shop offers. Corrected observed footer/preview crowding, checked representative long labels and review navigation. Native harness rerun passes 50 cases. [[docs/FORGE_COMPOSITION_MOCKUPS]]. No game source changes; owner visual review pending.
+
+## 2026-09-10 - Forge reference research
+
+Visually compared Noita wand editing, Brotato shopping and Vampire Survivors level-up screens with the current Forge. Documented hierarchy, border-density and sequence-layout problems and proposed composition mockups before another implementation pass. [[docs/FORGE_UI_REFERENCE_RESEARCH]]. Documentation only; no new runtime tests or visual acceptance claim.
+
+## 2026-09-10 — Focus/Rune foundations before Weaver selection
+
+## 2026-09-10 - PixelCode font
+
+Applied the user-requested installed PixelCode font globally, bundling regular/bold files in the project. Adjusted Forge copy for wider monospace text. 50 native tests pass; native Forge renders inspected.
+
+## 2026-09-10 - Generated nine-slice Forge sprites
+
+Created and integrated brass/iron panel, button, recessed socket and teal-selected socket artwork. Nine-slice rendering retains fixed corners while scaling edges and centers. Reduced compact borders to protect payload text; preserved merging, tiers, previews and hit targets. 50 native cases pass, including corner pixel comparison; 720p/1080p renders inspected. [[docs/FORGE_SPRITE_SKIN]].
+
+
+## 2026-09-10 - Forge workbench and socket merging
+
+Removed automatic satchel fusion; matching copies upgrade installed sockets only. Added tier labels/pips, merge glows/confirmation flash, unapplied before/after previews, connected payload cards with source tiers and costs, branch pagination and visible last-test results. Enlarged the selected Focus display and refined shop layout. 49 native cases pass; installed/merge renders inspected. See [[docs/FORGE_WORKBENCH]].
+
+
+## 2026-09-10 - Fix Shatter render crash and redesign pixel UI
+
+Shatter now supplies a display label; the central reaction producer derives a label when omitted. Added render regressions instead of relying only on combat-state assertions. Replaced painted UI surfaces with opaque square panels, quieter grid backgrounds, square bars, named/ranked Rune cards, clearer selection and new logic/element symbols. Fixed filtered inventory pagination and multiline button alignment. 47 native cases pass; inspected 720p Forge/combat and 1080p setup. See [[docs/PIXEL_UI_AND_RENDER_AUDIT]].
+
+
+## 2026-09-10 - Arena foundation v2 implementation
+
+Completed the delegated Focus/Rune-first work order: seven familiar elements, explicit safe Fields and optional Dangerous self-damage, seven useful Foci including paid Echo and finite Summon/Totem, eight revised Weaver rules, scoped parser/scheduler, group editor and Test Cast, affordable shop baseline and ranked upgrades. Preserved old saves in a separate namespace. Fixed free-boundary resale, ignored Summon prefixes, shared-source safety, Vey charge duplication and Lightning render lifetime. Native harness: 44 named cases passed. Four inspected v2 renders. Human naming/controller/balance sessions remain unrun. See [[docs/ARENA_FOUNDATION_IMPLEMENTATION]].
+
+
+- Added [[docs/FOCUS_RUNE_FOUNDATION_RESEARCH]]: hazard and Mirror audit, primary-source research, seven proposed elemental jobs, seven proposed Focus roles, full current-item triage, plain descriptions, combo examples and validation/migration requirements.
+- Recorded the explicit user decision: basic spells safe; optional high-risk self-damage. Runtime remains unchanged and still uses the prior owned-field damage rules.
+- Superseded the prior 40-Rune target and Weaver-first sequence; marked earlier proposals accordingly and updated vault routing, authority records and current-priority sections.
+- Documentation-only verification: local links, arithmetic and unchanged runtime checked. No new gameplay or human playtest claims; candidate names, cuts and mechanics remain proposals.
+
+## 2026-09-10 — Arena Weaver and Rune research
+
+- Recorded the user's fixed-arena priority and explicit preference for deep Noita-style programming; shelved further expedition work while retaining Stage A and its historical evidence.
+- Added [[docs/WEAVER_RUNE_RESEARCH]] with reference comparisons, source limitations and an audit of eight Weavers, ten Foci, 33 Runes and the current one-main/one-payload compiler structure.
+- Added [[docs/ARENA_WEAVER_RUNE_PROPOSAL]] with eight candidate identities, a shared Rune library, seven candidate additions, scoped v2 grammar examples, resource/ownership safeguards, migration concerns and playtest criteria.
+- Updated vault routing, status, matrix, GDD notices and decision records. Candidate designs remain proposed; existing unanswered owner decisions are preserved.
+- Verification: documentation-only change; no runtime code, staged files or prior test results changed by this research task. Document links, candidate counts and authority routing checked; no new native or human playtest claim.
+
+## 2026-09-09 — Implement authored expedition Stage A
+
+- Added a separate Expedition Prototype title entry (P / gamepad Y), seed selection, movement/camera, authored main/branch routes and overview map.
+- Added three 180-second field fronts, 15-second evacuation, two-second safe introductions, auto-shot placeholder boss encounters, two frozen shelters, explicit sector departure, death and victory.
+- Added independent `expedition.lua` checkpoints, front-start rollback, exact shelter restoration, once-only recovery/terminal handling, version validation, and write-failure retry protection through normal quit. Legacy run/profile progression remains separate.
+- Reused the world/native-UI renderer and sprites/tiles. Weather windows and branch markers are placeholders; four-family combat, enemy pressure, economy, material effects and procedural generation remain later work.
+- Verification: native harness PASS, 10 expedition cases and 14 legacy integrity cases; automated full run 791.65 simulated seconds; six inspected render captures in [[docs/TESTING]]. No physical-controller/human balance or device performance claim.
+
+## 2026-09-09 — Lock expedition prototype v0.1 design
+
+- Added [[docs/EXPEDITION_PROTOTYPE_V0_1]] under the user's explicit delegation, with fixed content scope, timing, routes, build/rarity rules, economy, recovery, weather, checkpoints, implementation stages, and measurable acceptance gates.
+- Resolved the eight original rebuild questions and four dependent scope decisions as `EXP-01`–`EXP-12`, preserving historical owner answers and distinguishing prototype decisions from final 1.0 scope.
+- Added [[docs/EXPEDITION_REFERENCE_RESEARCH]] from official Brotato, Vampire Survivors, and Noita descriptions; distinguished sourced observations from Cinderweave-specific tuning choices.
+- Selected an authored graph with seeded placements before full CA/WFC terrain generation. Shortened the initial test run to roughly 13–15 active minutes, retaining three fronts, two shelters, and three bosses.
+- Updated vault home, status, decision log, matrix, GDD/research routing, and testing documentation. No runtime changes or new runtime validation; rebuild stages and playtests remain pending.
+
 ## 2026-09-09 — Legacy run-integrity fixes
 
 ### Fixed
@@ -49,7 +140,8 @@
 - Lowered the setup portrait into the identity card and aligned every carousel Weaver to one shared sprite baseline above its name and title.
 - Preserved the gameplay `drawWeaver` anchor and scoped the compensated anchor to the setup UI.
 ### Verification
-- Cell bounds measured from `weaverModels-Sheet.png`; visible bottoms range from 89 to 91 pixels within each 96-pixel cell.# Changelog## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Updated Weaver sprite sheet integration
+- Cell bounds measured from `weaverModels-Sheet.png`; visible bottoms range from 89 to 91 pixels within each 96-pixel cell.# Changelog
+## 2026-08-14 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Updated Weaver sprite sheet integration
 ### Changed
 - Switched the Weaver atlas from `game_assets/sprites/weavers.png` to `game_assets/sprites/weaverModels-Sheet.png`.
 - Configured the new sheet as a 4 by 2 atlas with 96 ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 96 cells and nearest-neighbor filtering, matching the agreed pixel-art production contract.

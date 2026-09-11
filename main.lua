@@ -56,5 +56,5 @@ function love.gamepadpressed(joystick, button)
 end
 
 function love.quit()
-  if game then game:shutdown() end
+  if game then return game:shutdown() end
 end

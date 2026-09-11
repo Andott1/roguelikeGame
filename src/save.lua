@@ -82,16 +82,25 @@ function Save.writeProfile(profile)
 end
 
 function Save.writeRun(run)
-  return write("run.lua", "return " .. serialize(run))
+  return write("arena-v2.lua", "return " .. serialize(run))
+end
+
+-- Incompatible expedition state never shares the legacy run namespace.
+function Save.writeExpedition(snapshot)
+  return write("expedition.lua", "return " .. serialize(snapshot))
+end
+
+function Save.loadExpedition()
+  return loadTable("expedition.lua")
 end
 
 function Save.loadRun()
-  return loadTable("run.lua")
+  return loadTable("arena-v2.lua")
 end
 
 function Save.clearRun()
-  if memoryStore then memoryStore["run.lua"]=nil; return true end
-  if exists("run.lua") then return love.filesystem.remove("run.lua") end
+  if memoryStore then memoryStore["arena-v2.lua"]=nil; return true end
+  if exists("arena-v2.lua") then return love.filesystem.remove("arena-v2.lua") end
   return true
 end
 

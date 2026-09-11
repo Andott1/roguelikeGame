@@ -8,6 +8,123 @@ tags:
 
 # Testing and verification
 
+## 2026-09-11 - Cleanup verification
+
+Owner-requested cleanup removed 48 untracked screenshots/logs, metadata and one-off scripts. Native `CINDERWEAVE_TEST=1` through LÖVE 11.5 still passes **70 named cases** (14 integrity + 10 expedition + 46 foundation), plus built-in assertions. Results were read directly without retaining another raw log. Earlier removed outputs are labelled as historical; test source and retained canonical evidence remain available. Generated captures/logs are ignored by Git.
+
+## 2026-09-11 - Rune pixel icons
+
+**70 named cases pass** (14 integrity + 10 expedition + 46 foundation): `rune-pixel-icons-tests.txt` (local validation output; removed during cleanup). Every gameplay Rune is tested for an existing transparent 48px PNG, nonempty artwork, nearest filtering and both native Rune rendering paths. End Group's fallback is exercised. Full 36-icon contact sheet and `rune-pixel-icons-forge.png` (local validation output; removed during cleanup) visually inspected. [[RUNE_PIXEL_ICONS]] records paths and limits.
+
+## 2026-09-11 - Satchel upgrades
+
+**69 named cases pass** (14 integrity + 10 expedition + 45 foundation), plus built-in assertions: `satchel-upgrades-tests.txt` (local validation output; removed during cleanup). Three new cases verify cascading pairs/leftovers, exact identity, installed/reserve preservation, all-filter scope, individual copy preservation, tier IV cap, donor selection, undo/redo, controller activation, paginated preview and view isolation. Native 720p individual/bulk previews inspected: `satchel-upgrade-one.png` (local validation output; removed during cleanup), `satchel-merge-all.png` (local validation output; removed during cleanup). Rules: [[SATCHEL_UPGRADES]].
+
+## 2026-09-11 - Focus reserves and sales
+
+**66 named cases pass** (14 integrity + 10 expedition + 42 foundation), plus built-in assertions: `forge-storage-tests.txt` (local validation output; removed during cleanup). Four new cases cover capacity refusal without spending, saved reserves/prices, controller swaps with preserved builds, inactive reserve casting, storage/equipping, returned Runes, sale/purchase undo/redo, last-equipped protection and Delete/Backspace view isolation. Management renders inspected at 720p/1080p: `forge-storage.png` (local validation output; removed during cleanup), `forge-storage-1080.png` (local validation output; removed during cleanup). Rules and remaining playtests: [[FOCUS_STORAGE_AND_SALES]].
+
+## 2026-09-11 - Forge quick actions
+
+**62 named cases pass** (14 integrity + 10 expedition + 38 foundation), plus built-in assertions: `forge-quick-actions-tests.txt` (local validation output; removed during cleanup). New cases cover repeated quick equip and focus retention, manual-placement jump, capacity refusal, recursive upgrade ingredients, exact-tier preference, incomplete-recipe refusal, installed-Rune preservation, tier IV and complete undo/redo. Native 720p ingredient/cost preview inspected: `forge-quick-upgrade.png` (local validation output; removed during cleanup). See [[FORGE_QUICK_ACTIONS]]. Physical-controller playtesting remains unrun.
+
+## 2026-09-11 - Prepare the Crucible redesign
+
+**59 cases pass** (14 integrity + 10 expedition + 35 foundation), plus built-in assertions: `setup-composition-tests.txt` (local validation output; removed during cleanup). Four new cases verify dropdown priority over overlapping controls, outside-click consumption, all option hover descriptions and popup/tooltip bounds, full Blueprint paging, keyboard/controller confirmation/cancellation and Temper limits. Setup plus Arena/Blueprint tooltips inspected at 720p/1080p. See [[SETUP_COMPOSITION_IMPLEMENTATION]] for captures and controls. Physical-controller testing remains unrun.
+
+## 2026-09-11 - Native Forge composition
+
+**55 named cases pass** (14 integrity + 10 expedition + 31 foundation), plus built-in assertions. `forge-composition-tests.txt` (local validation output; removed during cleanup). Five new cases cover hidden shop shortcuts and preserved context, paged inventory indices/merge undo, controller selection/removal, twelve-slot/structural/invalid-program access, and Masterwork preview equivalence. Native payload, Shop, merge and long-label capacity captures inspected at 720p/1080p; details and exact evidence in [[FORGE_COMPOSITION_IMPLEMENTATION]]. Physical-controller testing and owner evaluation of the native UI remain unrun.
+
+## 2026-09-10 - Forge composition mockups
+
+[[FORGE_COMPOSITION_MOCKUPS]] records eight 720p/1080p browser renders, visual inspection and scoped layout/navigation checks. PixelCode loaded; sampled text fit, footer separation, payload/control spacing, representative long labels and keyboard focus checks passed. These are static fixtures, not LÖVE editor interaction tests. Native harness rerun passes 50 named cases plus built-in assertions: `native-regression.txt` (local validation output; removed during cleanup). No game source changes. Physical-controller and owner usability evaluation remain pending.
+
+## 2026-09-10 - PixelCode font
+
+PixelCode integration: 50 native cases pass; output `pixelcode-tests.txt` (local validation output; removed during cleanup). Inspected Forge at 720p and 1080p; widened font metrics required shorter merge guidance, two-line shop summaries and a shorter Test Spell label. Captures: `forge-pixelcode.png` (local validation output; removed during cleanup), `forge-pixelcode-1080.png` (local validation output; removed during cleanup).
+
+## Latest - Nine-slice sprite integration
+
+**50 native cases pass** (14 integrity, 10 expedition, 26 foundation). `forge-sprite-skin-tests.txt` (local validation output; removed during cleanup) records the run. New coverage draws all four skin states, small controls and panels, fallback, and compares fixed corner pixels after resizing. Inspected `forge-sprite-skin.png` (local validation output; removed during cleanup) and `forge-sprite-skin-1080.png` (local validation output; removed during cleanup) using the existing Forge and merge smoke flags. See [[FORGE_SPRITE_SKIN]].
+
+
+## Forge workbench - latest verification
+
+**49 named cases pass** (14 integrity + 10 expedition + 25 foundation). Output: `forge-workbench-tests.txt` (local validation output; removed during cleanup). Added socket-merge copy/preview/undo/cap and payload tier/relationship/cost regressions. Inspected `forge-workbench.png` (local validation output; removed during cleanup) and `forge-merge-preview-1080.png` (local validation output; removed during cleanup). Run `CINDERWEAVE_SMOKE_FORGE=1`; optionally add `CINDERWEAVE_FORGE_MERGE=1` for the 1080p merge fixture. Full controls and limits: [[FORGE_WORKBENCH]].
+
+
+## Latest - Shatter render regression and pixel UI
+
+Native harness passes **47 named cases** (14 integrity + 10 expedition + 23 foundation), including an actual Shatter draw, 12 simulated seconds of update/effect rendering per Weaver starter and filtered named-card hit targets. Output: `pixel-ui-tests.txt` (local validation output; removed during cleanup). Same `CINDERWEAVE_TEST=1` command as below.
+
+Native smoke flags `CINDERWEAVE_SMOKE_FORGE`, `CINDERWEAVE_SMOKE_HIRES` and `CINDERWEAVE_SMOKE_FOUNDATION` passed in separate shells, with inspected captures at `pixel-ui-forge.png` (local validation output; removed during cleanup), `pixel-ui-setup-1080.png` (local validation output; removed during cleanup) and `pixel-ui-combat.png` (local validation output; removed during cleanup). Detailed cause, scope and limitations: [[PIXEL_UI_AND_RENDER_AUDIT]].
+
+
+## 2026-09-10 - Arena foundation v2
+
+**PASS:** native LÖVE 11.5 built-in harness plus 44 named cases: 14 integrity, 10 preserved expedition, 20 foundation. Recorded output: `arena-v2-tests.txt` (local validation output; removed during cleanup). See [[ARENA_FOUNDATION_IMPLEMENTATION]] for the Focus comparisons and [[ARENA_SPELL_RULES_V2]] for exact rules.
+
+```powershell
+$env:CINDERWEAVE_TEST='1'
+& 'C:\Program Files\LOVE\lovec.exe' .
+```
+
+Run each rendering command in a fresh shell, without CINDERWEAVE_TEST set. Change the suffix/output for SETUP, plain CINDERWEAVE_SMOKE (combat), or FOUNDATION (Field/helper/Echo fixture):
+
+```powershell
+$env:CINDERWEAVE_SMOKE_FORGE='1'
+$env:CINDERWEAVE_SMOKE_OUTPUT=(Join-Path (Get-Location) 'obsidian/docs/verification/arena-v2-forge.png')
+& 'C:\Program Files\LOVE\lovec.exe' .
+```
+
+All four native captures passed and were visually inspected: `arena-v2-forge.png` (local validation output; removed during cleanup), `arena-v2-setup.png` (local validation output; removed during cleanup), `arena-v2-combat.png` (local validation output; removed during cleanup), `arena-v2-fields.png` (local validation output; removed during cleanup). The combat pass caught a missing Lightning particle lifetime; fixed before the successful capture. Test/recognized smoke modes use in-memory saves. No profile or live checkpoint writes are needed for these fixtures.
+
+Foundation regressions cover safe player effects mixed with hostile sources, all seven target elements, explicit Field/Dangerous, Water/Lightning and freeze/shatter, modifier scope/ranks, nested event once-only behavior, End Group sibling events, paid delayed work and pause/exit cleanup, finite helpers and Totem/Pell, parser/action limits, all Weaver starter swaps, actual Masterwork scaling, v2 save preservation/rollback, atomic group copy and free-marker resale protection, shop/lab/RNG/controller callbacks, two role comparisons per Focus, six-Focus global budgets, expiry versus collision, rejected unsupported scopes and personal-rule damage/charge behavior.
+
+The stress fixture runs 20 simulated seconds with six equipped Foci and checks caps every step; it is not a frame-time benchmark. Test Cast uses four stationary high-health targets for six seconds, not a complete arena run. Automated role comparisons deliberately position targets to expose range/area/cadence benefits. They do not establish equal win rates or enjoyment. Human prediction/naming, physical-controller and multi-run balance sessions remain unrun; worksheet in [[ARENA_FOUNDATION_IMPLEMENTATION]].
+
+
+## Expedition Stage A — native verification PASS, 2026-09-09
+
+The normal `CINDERWEAVE_TEST=1` harness now runs `tests/expedition.lua` in addition to the legacy tests. Latest output: `CINDERWEAVE_EXPEDITION_PASS 10 cases`, `CINDERWEAVE_INTEGRITY_PASS 14 cases`, and `CINDERWEAVE_TEST_PASS`, exit 0 through LÖVE 11.5.
+
+The expedition cases cover:
+
+- Full three-front completion through actual 180-second clocks, evacuation/introduction, auto-shot boss kills, two shelters and victory. A deterministic route bot completed in **791.65 simulated active seconds**; no F10/skip or direct boss kill was used in this case. This is not a human pacing study.
+- Direct and both optional routes walked with collision in all three sectors; wall tunneling blocked; prior-sector coordinates inaccessible after departure.
+- Death precedence at evacuation and simultaneous incoming/lethal outgoing damage; repeated results and boss clears cannot grant recovery twice.
+- Complete pause/shelter clock and recovery freeze; health/Ward carry forward.
+- Serialized front rollback, shelter restoration, forecast RNG/state preservation and isolation from legacy profile/run data.
+- Failed writes retain setup/shelter/result state, prevent departure and normal quit, and allow retry. General disk-interruption recovery is not tested or promised.
+- Malformed/incompatible checkpoints rejected; seeds 0–99 reproduce forecasts despite unrelated global RNG draws and cover all six orders.
+- Controller menu callbacks, departure confirmation, stale-click rejection, seed digit editing, fixed-step grouping and evacuation cleanup.
+
+Rendering smoke scenes use isolated memory saves. Title, setup, field, boss, shelter and result captures passed and were visually inspected. The boss entry was adjusted so the target is visible at arrival; its minimap is replaced with a compact arena hint to keep the boss visible. These scenes set up representative states; the result screenshot's displayed time is a render fixture, not the measured full-run test time.
+
+[[verification/expedition-stage-a-title.png|Title entry]] · [[verification/expedition-stage-a-setup.png|Setup]] · [[verification/expedition-stage-a-field.png|Traversal]] · [[verification/expedition-stage-a-boss.png|Boss]] · [[verification/expedition-stage-a-shelter.png|Shelter]] · [[verification/expedition-stage-a-result.png|Result]]
+
+To reproduce a scene from the project root:
+
+```powershell
+$env:CINDERWEAVE_SMOKE_EXPEDITION='1'
+$env:CINDERWEAVE_EXPEDITION_SCENE='boss' # setup, field, boss, shelter, result
+$env:CINDERWEAVE_SMOKE_OUTPUT=(Join-Path (Get-Location) 'obsidian/docs/verification/expedition-stage-a-boss.png')
+& 'C:\Program Files\LOVE\lovec.exe' .
+```
+
+Do not combine test/smoke environment switches. A physical controller playthrough, six human runs, device performance measurements, Stage B economy/XP/rarity checks, Stage C reactions/Sluice-state validation, and procedural generation/replay remain **NOT RUN / not implemented**. Stage A's fixed geometry and forecast corpus do not prove those later gates.
+
+## Historical expedition design-lock verification
+
+Earlier on 2026-09-09 the design was locked in [[EXPEDITION_PROTOTYPE_V0_1]]. No runtime files changed in that earlier documentation task. The subsequent Stage A implementation and tests are recorded above.
+
+Full acceptance is defined in [[EXPEDITION_PROTOTYPE_V0_1#Implementation order and acceptance]]. All gates were unrun at design lock; Stage A coverage is now listed above, with the later content and human gates still pending.
+
+Documentation checks: verify local links, current decision routing, resolved-versus-deferred status, income/purchase arithmetic, and that runtime/staging state is untouched. These checks validate documentation consistency only. Record actual frame time, player income, route choices, and completion time during implementation instead of reporting target values as measurements.
+
+**2026-09-09 documentation verification: PASS.** File targets and heading links resolve across all 13 changed/new vault documents (fenced examples excluded); `git diff --check` found no whitespace errors. Purchase examples total 80, 100, and 40 Aether; the stated timing fixtures total 12.85–14.35 active minutes at the boss-duration targets, supporting the rounded 13–15-minute goal. Git status confirms documentation-only edits; nothing was staged or committed. These are static checks, not gameplay results.
+
 ## Automated runtime checks
 
 Run from the repository root:

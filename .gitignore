@@ -1,0 +1,9 @@
+# Local verification outputs; keep test source and Markdown results.
+/obsidian/docs/verification/*.png
+/obsidian/docs/verification/*.txt
+!/obsidian/docs/verification/expedition-stage-a-*.png
+/smoke-*.png
+/obsidian/assets/mockups/forge-v2/render-checks.json
+/obsidian/assets/mockups/forge-v2/native-regression.txt
+/game_assets/ui/runes-v1/first-icon.json
+/game_assets/ui/runes-v1/validation.json

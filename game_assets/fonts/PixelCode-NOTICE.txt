@@ -1,0 +1,5 @@
+Installed system font copied unchanged from C:/Windows/Fonts.
+
+0: Copyright (c) Qwerasd 2024
+
+9: Qwerasd

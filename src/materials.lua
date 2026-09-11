@@ -48,6 +48,12 @@ function Materials:deposit(x, y, material, amount, owner, radius)
     for ox = -steps, steps do
       if ox * ox + oy * oy <= steps * steps + 0.5 then
         local cell = self:getCell(x + ox * self.cellSize, y + oy * self.cellSize, true)
+        if material=="fire" or material=="acid" then
+          cell.sources=cell.sources or {}
+          cell.sources[material]=cell.sources[material] or {}
+          local sources=cell.sources[material]; local source=owner or "neutral"
+          sources[source]=U.clamp((sources[source] or 0)+amount,0,1)
+        end
         cell[material] = U.clamp((cell[material] or 0) + amount * (steps > 0 and 0.55 or 1), 0, 1)
         cell.owner = owner or cell.owner
         if material == "fire" or material == "acid" then cell.armedAt = self.time + C.reactionArmTime * self.armMultiplier end
@@ -129,6 +135,25 @@ function Materials:applyElement(x, y, element, power, owner, radius)
   return events
 end
 
+
+function Materials:hasDanger(cell)
+  for _,material in ipairs({"fire","acid"}) do
+    local sources=cell.sources and cell.sources[material] or {[cell.owner or "neutral"]=cell[material] or 0}
+    for _,source in ipairs({"enemy","neutral","player_risk"}) do if (sources[source] or 0)>0.16 then return true end end
+  end
+  return cell.owner=="enemy"
+end
+
+function Materials:clearDanger(x,y,radius)
+  local steps=math.ceil(radius/self.cellSize)
+  for oy=-steps,steps do for ox=-steps,steps do
+    if ox*ox+oy*oy<=steps*steps then
+      local cell=self:getCell(x+ox*self.cellSize,y+oy*self.cellSize,false)
+      if cell then cell.fire=0;cell.acid=0;cell.sources={} end
+    end
+  end end
+end
+
 function Materials:claim(x, y, radius, owner)
   local steps = math.ceil(radius / self.cellSize)
   for oy=-steps,steps do for ox=-steps,steps do
@@ -143,8 +168,11 @@ function Materials:update(dt, damageCallback)
   if self.accumulator < C.materialTick then return end
   local step = self.accumulator
   self.accumulator = 0
-  for index in pairs(self.active) do
+  for index in U.stablePairs(self.active) do
     local c = self.cells[index]
+    for material,sources in pairs(c.sources or {}) do
+      for owner,amount in pairs(sources) do sources[owner]=math.max(0,amount-(material=="fire" and 0.055 or 0.018)*step) end
+    end
     c.fire = math.max(0, c.fire - 0.055 * step)
     c.steam = math.max(0, c.steam - 0.040 * step)
     c.acid = math.max(0, c.acid - 0.018 * step)
@@ -154,11 +182,20 @@ function Materials:update(dt, damageCallback)
       c.oil = math.max(0, c.oil - 0.04 * step)
     end
     if damageCallback and self.time >= c.armedAt and self.time - c.lastDamage >= 0.35 then
-      local hazard = math.max(c.fire, c.acid * 0.7)
-      if hazard > 0.16 then
-        damageCallback((c.cx + 0.5) * self.cellSize, (c.cy + 0.5) * self.cellSize, self.cellSize * 0.8, hazard * 10, c.owner, c.fire >= c.acid and "burning field" or "acid field")
-        c.lastDamage = self.time
+      local damaged=false
+      for _,material in ipairs({"fire","acid"}) do
+        local sources=c.sources and c.sources[material] or {[c.owner or "neutral"]=c[material]}
+        for _,source in ipairs({"neutral","enemy","player_risk","player"}) do
+          local amount=sources[source] or 0
+
+          local hazard=amount*(material=="acid" and 0.7 or 1)
+          if hazard>0.16 then
+            damageCallback((c.cx+0.5)*self.cellSize,(c.cy+0.5)*self.cellSize,self.cellSize*0.8,hazard*10,source,material=="fire" and "burning field" or "acid field")
+            damaged=true
+          end
+        end
       end
+      if damaged then c.lastDamage=self.time end
     end
     local total = 0
     for _, t in ipairs(types) do total = total + c[t] end
@@ -206,7 +243,7 @@ function Materials:draw(opacity,assets)
         end
       end
     end
-    if c.owner=="enemy" and strongest>0.08 then
+    if self:hasDanger(c) and strongest>0.08 then
       if assets and (c.cx+c.cy)%3==0 then assets:drawFieldStatus("hostile",cx,cy,s*2.0,phase*0.025,0.16+0.08*math.abs(math.sin(phase*3.3))) end
     end
     if (c.fire > 0.12 or c.acid > 0.20) and self.time < c.armedAt and (c.cx+c.cy)%2==0 then

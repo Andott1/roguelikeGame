@@ -152,7 +152,7 @@ end)
 
 test("Masterwork persists through edits, saves and next wave",function()
   local g=newGame(); local f=g.run.foci[1]
-  f.runes={{id="needle",rank=4},{id="storm",rank=4}}
+  f.runes={{id="storm",rank=4},{id="needle",rank=4}}
   g.run.principles.conduction=true; g.run.evidence.storm=true; g.run.seals=2
   g.combat:refreshFoci(); local base=f.compiled.damage; local heat=f.compiled.strain
   g:openForge(g.combat); g.forge:evolveSelected()
@@ -189,7 +189,7 @@ test("Test Chamber leaves progression and the real checkpoint alone",function()
   local g=newGame(); local profile=U.copy(g.profile); local saved=Save.loadRun()
   g:openTestChamber()
   eq(g.profile.stats.runs,profile.stats.runs)
-  local focus=g.run.foci[1]; focus.runes={{id="needle",rank=4},{id="storm",rank=4}}
+  local focus=g.run.foci[1]; focus.runes={{id="storm",rank=4},{id="needle",rank=4}}
   g.combat:refreshFoci(); g.forge:evolveSelected()
   eq(g.profile.codex.masterworks.storm_needle,nil)
   eq(Save.loadRun().run.bank,saved.run.bank)

@@ -1,5 +1,13 @@
 # Cinderweave Research Synthesis
 
+> [!IMPORTANT]
+> Arena v2 update, 2026-09-10: the user delegated completion of the recommended work order. [[ARENA_FOUNDATION_IMPLEMENTATION]] records the selected subset and implementation evidence; [[ARENA_SPELL_RULES_V2]] controls current arena semantics. Proposal-only language, audit findings and old content counts below preserve their earlier scope. They do not override the new runtime contract.
+
+Current follow-up: [[FOCUS_RUNE_FOUNDATION_RESEARCH]] takes priority for Focus/Rune names, usefulness, elemental jobs and player-hazard policy. Earlier research remains historical context.
+
+> [!IMPORTANT]
+> This is the historical 2026-08-01 research basis for the arena GDD. The current focused research is [[WEAVER_RUNE_RESEARCH]] (2026-09-10), with recommendations in [[ARENA_WEAVER_RUNE_PROPOSAL]]. [[EXPEDITION_REFERENCE_RESEARCH]] supports a now-shelved experiment and does not override the active arena direction.
+
 Research snapshot: **2026-08-01**
 
 This document records the evidence behind the design choices in the accompanying GDD. It distinguishes facts stated by developers or store documentation from critical interpretation and then turns those observations into design constraints. It is not a proposal to reproduce the content, branding, exact mechanics, or visual identity of any reference game.
@@ -134,4 +142,3 @@ The research produces the following non-negotiable requirements for Cinderweave:
 - Reviews are used as structured observations, not objective truth.
 - Steam percentages are point-in-time English-language aggregates observed on 2026-08-01 and will change.
 - Cinderweave’s names, fiction, art direction, formulas, materials implementation, balance model, and content are original proposals.
-

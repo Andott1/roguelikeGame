@@ -1,6 +1,6 @@
 ---
-type: runtime-rules
-status: implemented
+type: historical-runtime-rules
+status: historical-v1
 updated: 2026-08-02
 tags:
   - formulas
@@ -10,7 +10,8 @@ tags:
 
 # Formula language and combat identities
 
-This note records the current executable meaning of Formula sockets. Internal save/data class names remain unchanged for compatibility; the interface uses the player-facing jobs below.
+> [!IMPORTANT]
+> Historical v1 reference. The arena now executes [[ARENA_SPELL_RULES_V2]], selected and implemented under the user's complete-work-order delegation. The descriptions below preserve the earlier compiler/identity design and must not be used to infer current field safety, names, counts, or parser behavior. The legacy compiler remains a leaf calculator and regression fixture.
 
 | UI job | Internal class | Meaning |
 |---|---|---|

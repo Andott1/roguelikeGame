@@ -1,12 +1,40 @@
 ---
 type: codebase-map
-updated: 2026-08-04
+updated: 2026-09-09
 tags:
   - architecture
   - source-of-truth
 ---
 
 # Codebase map
+
+## UI nine-slice renderer
+
+`src/ui_nine_slice.lua` loads the four-region sprite atlas and emits nine cached quads per state. `src/ui.lua` loads it and provides a shared draw entry point with procedural fallback. `src/forge_workbench.lua` uses inset sprite surfaces for Focus/payload wells. Assets and provenance: [[FORGE_SPRITE_SKIN]].
+
+
+## Forge workbench
+
+`src/forge_workbench.lua` extends Forge after `src/spell_editor.lua` with the Focus assembly, merge highlights, payload cards and shop copy. `src/forge.lua` owns separate-copy acquisition and transactional socket merging. `src/spell_program.lua` retains source tiers for payload display. See [[FORGE_WORKBENCH]].
+
+
+## Reaction render and pixel UI maintenance
+
+`Combat:recordReaction` guarantees a display label before creating floating text. `src/ui.lua` owns the square flat surface/button/bar system and new Rune symbols. `Forge:drawRuneInventory` owns named ten-card pages and filtered-page bounds; `src/spell_editor.lua` adds numbered/classified slots. Render and pagination regressions live in `tests/foundation.lua`. Evidence: [[PIXEL_UI_AND_RENDER_AUDIT]].
+
+
+## Arena v2 additions (2026-09-10)
+
+- `src/foundation_data.lua`: data-driven arena names, shared pools, Focus roles and Weaver starters; applied by `src/data.lua`.
+- `src/spell_program.lua`: scoped AST parser, validation, whole-tree costs, groups and bounded action counts; exposed by `Formula.compileProgram`.
+- `src/spell_runtime.lua`: Combat extension for the paid program scheduler, finite helpers/Fields, target elements, safe ownership and personal rules.
+- `src/spell_editor.lua`: Forge extension for group editing, tree/trace, isolated Test Cast and controller callbacks.
+- `tests/foundation.lua`: 20 foundation cases, role comparisons and global-budget fixture.
+- `src/materials.lua`: independently decaying source attribution for overlapping fire/acid.
+- `src/save.lua`: `arena-v2.lua` separated from historical `run.lua`; profile and expedition remain separate concerns.
+
+These modules extend the existing engine rather than introducing another game loop. [[ARENA_SPELL_RULES_V2]] is runtime authority; older module descriptions below retain historical context.
+
 
 Runtime paths below are relative to the project root. This document lives in the dedicated `obsidian/` vault one level beneath that root.
 
@@ -24,10 +52,13 @@ Runtime paths below are relative to the project root. This document lives in the
 | File | Responsibility |
 |---|---|
 | `src/combat.lua` | Surge simulation, player movement/travel-facing, director, six-frame Focus cast state, Beam final-frame hold, distance-bounded/eased projectiles, ordered Trigger execution, elemental statuses, bosses, telegraphs, camera feedback, and fixed HUD |
+| `src/expedition.lua` | Independent Stage A fixed-step state machine, seeded forecast, placeholder boss combat, paused menus, sector departure, terminal guards and checkpoint policy |
+| `src/expedition_map.lua` | Authored sector collision, movement substeps, spatial offsets and camera bounds; fixtures are in `Data.expedition` |
+| `src/expedition_view.lua` | Expedition world drawing through the existing canvas, native-resolution HUD, route overview and keyboard/controller-focused menus |
 | `src/forge.lua` | Inter-wave shop, locks, rerolls, A/E/M/T/S inventory, ordered sockets, plain-language placement/execution preview, Focus role help, undo/redo, and Masterwork action |
 | `src/formula.lua` | Deterministic left-to-right Rune parser/compiler, main/triggered damage separation, same-hit conditions, Chain effect assignment, range calculation, explanation generation, validation, and Masterwork eligibility |
 | `src/materials.lua` | Coarse material grid, deposits, reactions, ownership, arming, hazard updates, painted type-specific decals, and sparse hostile/warning marks |
-| `src/save.lua` | Profile/run serialization through Love2D filesystem |
+| `src/save.lua` | Profile, legacy `run.lua`, and separate `expedition.lua` serialization; session-local memory backend for verification |
 | `src/audio.lua` | Arena-aware runtime-synthesized bed/pulse/pressure/boss music, state crossfades, prioritized cues, cooldown aggregation, and mix controls; no external audio files |
 | `src/ui.lua` | Textured panels/buttons/bars, repeatable skin quads, class-coded distinct Rune symbols, hover detection, and clamped top-layer tooltips |
 | `src/util.lua` | Math, copying, weighting, geometry, formatting |
@@ -68,14 +99,21 @@ See [[docs/AUDIO_SYSTEM]] for music and cue routing.
 - Routine enemies and specialists.
 - Boss identities.
 - Contracts.
+- Expedition Stage A timings, player/placeholder-boss fixtures, sector names/offsets, authored corridor rectangles and branch markers.
 
 Content additions should normally require data changes plus reusable behavior verbs, not one-off code branches.
 
 ## Rendering path
 
-Gameplay and UI continue to use the canonical 1280 × 720 coordinate space for deterministic layout and pointer mapping. `src/game.lua` applies a centered aspect-preserving transform and draws that content directly into the actual window framebuffer. It does not draw a low-resolution final canvas and enlarge it. High-DPI window mode remains enabled, and fonts are rebuilt when the combined layout/system-DPI density tier changes so glyph rasterization tracks the physical output.
+`src/game.lua` renders gameplay through the existing 640 × 360 nearest-filtered world canvas and integer-scales it into the window. Legacy combat supplies its own world transform; expedition drawing uses pixel-world coordinates and a clamped player-follow camera. Expedition fixtures are larger than the viewport and use spatially separated sectors. Assets are reused; no new atlas is required.
 
-The accepted production destination is a separate 640 × 360 integer-scaled world canvas plus a native-resolution information-UI layer. That target is documented in [[docs/PIXEL_ART_PRODUCTION_STANDARD]] but is not executable yet. Until its renderer, input mapping, supported resolutions, and dense-combat captures pass verification, this section's native-framebuffer path remains authoritative for the running build.
+Information UI remains a separate native-resolution pass using the 1280 × 720 virtual layout and pointer mapping. Fonts track layout/system DPI. The expedition uses this same boundary; its rendered title/setup/field/boss/shelter/result states are recorded in [[TESTING]]. Broader dense-combat and device performance validation remain future work.
+
+## Expedition state and verification
+
+Title → Expedition setup → Field → Evacuation → Safe introduction → Boss → Shelter (fronts 1/2) or Result (front 3). Shelter departure commits the next front checkpoint before closing the prior sector. Death goes to Result before outgoing kills or transitions. Pause stays inside the expedition state and stops its accumulator. Stage A deliberately does not call the legacy Forge or Surge lifecycle.
+
+`tests/expedition.lua` runs from the native harness: full timed route-bot completion, collision, terminal precedence, pause/recovery, serialization/isolation, failed saves, invalid saves, seed corpus, controller callbacks and fixed-step checks. It uses memory-backed serialization; screenshots are separate render fixtures. Legacy `tests/run_integrity.lua` continues to run unchanged.
 
 ## Documentation
 

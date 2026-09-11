@@ -65,7 +65,8 @@ function Combat:refreshFoci()
     focus.cooldown = focus.cooldown or love.math.random()*0.3
     focus.castCount = focus.castCount or 0
     focus.overload = focus.overload or 0
-    focus.compiled = Formula.compile(focus.runes, data, self.run.player.stats)
+    self.run.player.stats.weaver=self.run.weaver
+    focus.compiled = (self.run.rulesVersion==2 and Formula.compileProgram or Formula.compile)(focus.runes, data, self.run.player.stats)
     if focus.masterwork and Data.masterworks[focus.masterwork] then
       focus.compiled.damage = focus.compiled.damage * 1.45
       focus.compiled.strain = focus.compiled.strain * 0.82
@@ -234,6 +235,7 @@ function Combat:update(dt)
   if not self.active then return end
   self:updateDirector(dt)
   self:updateFoci(dt)
+  self:updateSpells(dt)
   self:updateProjectiles(dt)
   self:updateEnemies(dt)
   if not self.active then return end
@@ -271,7 +273,7 @@ function Combat:updatePlayer(dt)
   local speed=p.speed*(1+(p.stats.speed or 0))
   local dominant = self.materials:dominant(p.x,p.y)
   if self.run.weaver=="orra" and (dominant=="water" or dominant=="brine") then speed=speed*0.8 end
-  if dominant=="ice" then speed=speed*0.88 end
+  if dominant=="ice" then local cell=self.materials:getCell(p.x,p.y,false); if not cell or cell.owner~="player" then speed=speed*0.88 end end
   local left,top,right,bottom=self:arenaBounds()
   local nextX=U.clamp(p.x+dx*speed*dt,left+12,right-12)
   local nextY=U.clamp(p.y+dy*speed*dt,top+12,bottom-12)
@@ -445,7 +447,7 @@ function Combat:applyUtilities(x,y,utilities,focusIndex,compiled)
   if utilities.magnetize then
     for _,a in ipairs(self.pickups) do if U.distance2(x,y,a.x,a.y)<(180*radiusScale)^2 then local nx,ny=U.normalize(x-a.x,y-a.y); a.x=a.x+nx*utilities.magnetize*0.18; a.y=a.y+ny*utilities.magnetize*0.18 end end
   end
-  if utilities.transmute then self.materials:claim(x,y,90*radiusScale,"player") end
+  if utilities.transmute and not (compiled and compiled.programV2) then self.materials:claim(x,y,90*radiusScale,"player") end
   if utilities.excavate then
     for _,e in ipairs(self.enemies) do
       if e.hp>0 and U.distance2(x,y,e.x,e.y)<(125*radiusScale)^2 then
@@ -488,7 +490,7 @@ function Combat:recordReaction(event)
   self.run.evidence[event.id]=true
   if event.id=="conduction" then self.run.evidence.storm=true elseif event.id=="freeze" then self.run.evidence.frost=true elseif event.id=="burning_oil" then self.run.evidence.ember=true elseif event.id=="corrosion" then self.run.evidence.acid=true end
   self.game.profile.codex.reactions[event.id]=true
-  self.floaters[#self.floaters+1]={text=event.label,x=event.x,y=event.y,life=1.0,color=C.colors.brassLight}
+  self.floaters[#self.floaters+1]={text=event.label or event.id:gsub("_"," "):upper(),x=event.x,y=event.y,life=1.0,color=C.colors.brassLight}
   local effect=event.id=="steam" and "steam" or (event.id=="rime_cloud" and "steam" or (event.id=="corrosion" and "acid" or (event.id=="shatter" and "force" or "impact")))
   self:effectBurst(effect,event.x,event.y,event.id=="burning_oil" and 96 or 72,0.38)
   self.game.audio:play("reaction",event.id=="conduction" and 1.2 or 1)
@@ -617,7 +619,7 @@ function Combat:overload(focus,index)
   self:addShake(0.42)
   self:addFlash(C.colors.magenta,0.28)
   self.telegraphs[#self.telegraphs+1]={kind="circle",x=self.run.player.x,y=self.run.player.y,radius=74,time=0.8,damage=0,owner="player",effect="overload",focusIndex=index,color=data.color}
-  if self.run.weaver=="kest" then self.run.bank=self.run.bank+4; self.run.player.powerBuff=3 end
+  if self.run.rulesVersion~=2 and self.run.weaver=="kest" then self.run.bank=self.run.bank+4; self.run.player.powerBuff=3 end
 end
 
 function Combat:updateProjectiles(dt)
@@ -666,8 +668,9 @@ function Combat:updateProjectiles(dt)
     end
     if p.travel>=p.maxRange or p.life<=0 or p.x<0 or p.y<0 or p.x>C.virtualWidth or p.y>C.virtualHeight then p.expired=true end
     if p.expired then
+      if p.compiled and p.compiled.programV2 and (p.travel>=p.maxRange or p.life<=0) then self:spellEvent(p.compiled,"on_expire",p.x,p.y,p.focusIndex) end
       if p.mortar then
-        local compiled={element=p.element,reactionPower=1,utilities={},area=p.area or 1}
+        local compiled=p.compiled and p.compiled.programV2 and p.compiled or {element=p.element,reactionPower=1,utilities={},area=p.area or 1}
         self:areaAction(p.x,p.y,54*(p.area or 1),p.damage*1.2,p.element,p.focusIndex,compiled)
         self:burst(p.x,p.y,60*(p.area or 1),p.color,10)
       elseif p.trigger=="on_expire" then self:executePayload(p.x,p.y,p.payload,p.focusIndex) end
@@ -690,6 +693,7 @@ function Combat:updateEnemies(dt)
     if e.hp<=0 then table.remove(self.enemies,i) else
       e.hitFlash=math.max(0,(e.hitFlash or 0)-dt)
       e.wet=math.max(0,(e.wet or 0)-dt)
+      e.chilled=math.max(0,(e.chilled or 0)-dt)
       e.frozen=math.max(0,(e.frozen or 0)-dt)
       e.acid=math.max(0,(e.acid or 0)-dt*0.04)
       e.conducted=math.max(0,(e.conducted or 0)-dt)
@@ -720,7 +724,7 @@ end
 function Combat:updateEnemyBehavior(e,dt)
   local p=self.run.player
   local nx,ny=U.normalize(p.x-e.x,p.y-e.y)
-  local speed=e.speed*(e.frozen>0 and 0.48 or 1)
+  local speed=e.speed*(e.frozen>0 and 0.20 or ((e.chilled or 0)>0 and 0.65 or 1))
   if e.behavior=="burst" then speed=speed*(0.45+0.75*math.max(0,math.sin(self.elapsed*3+e.x))) end
   if e.behavior=="charge" then
     if (e.chargeWindup or 0)>0 then
@@ -841,7 +845,8 @@ function Combat:updateTelegraphs(dt)
         local focus=self.run.foci[t.focusIndex]
         local overloadForm=focus.compiled and focus.compiled.trigger=="on_overload" and focus.compiled.payload.form or "pulse"
         self:beginFocusCastAnimation(focus,overloadForm)
-        if focus.id=="shield" then self.run.player.ward=math.min(self.run.player.maxWard,self.run.player.ward+22)
+        if focus.compiled.version==2 then self:programOverload(focus,t.focusIndex,t.x,t.y)
+        elseif focus.id=="shield" then self.run.player.ward=math.min(self.run.player.maxWard,self.run.player.ward+22)
         elseif focus.id=="coil" then self:areaAction(t.x,t.y,t.radius,12,"storm",t.focusIndex,{utilities={},reactionPower=1.2,area=1})
         elseif focus.id=="orrery" then self.materials:deposit(t.x,t.y,"fire",0.75,"player",t.radius)
         else self:areaAction(t.x,t.y,t.radius,10,"force",t.focusIndex,{utilities={repel=80},reactionPower=1,area=1}) end
@@ -1282,8 +1287,8 @@ function Combat:drawHUD()
   UI.bar(32,32,190,18,p.hp,p.maxHp,C.colors.vitality)
   UI.bar(32,58,190,12,p.ward,p.maxWard,C.colors.ward)
   UI.setColor(C.colors.text); love.graphics.print(string.format("%d / %d",math.ceil(p.hp),p.maxHp),100,33)
-  UI.queueTooltip(18,16,258,38,"VITALITY",string.format("%d of %d. Reaching zero ends the run. Your %.0f Armor currently reduces each incoming hit by %.1f%% before Ward absorbs it; reduction is capped at 65%%.",math.ceil(p.hp),p.maxHp,armor,armorReduction*100),360)
-  UI.queueTooltip(18,52,258,36,"WARD",string.format("%d of %d. Ward absorbs Armor-reduced damage before Vitality. After 4 seconds without a hit it regenerates at 8 Ward per second; current recharge delay: %.1fs.",math.ceil(p.ward),p.maxWard,math.max(0,p.wardDelay or 0)),370)
+  UI.queueTooltip(18,16,258,38,"VITALITY",string.format("%d of %d. Reaching zero ends the run. Your %.0f Armor currently reduces each incoming hit by %.1f%% before Shield absorbs it; reduction is capped at 65%%.",math.ceil(p.hp),p.maxHp,armor,armorReduction*100),360)
+  UI.queueTooltip(18,52,258,36,"WARD",string.format("%d of %d. Shield absorbs Armor-reduced damage before Health. After 4 seconds without a hit it regenerates at 8 Shield per second; current recharge delay: %.1fs.",math.ceil(p.ward),p.maxWard,math.max(0,p.wardDelay or 0)),370)
   UI.setColor(C.colors.text); love.graphics.printf("SURGE "..self.run.wave.." OF 12",C.virtualWidth/2-110,18,220,"center")
   UI.setColor(self.timeLeft<=10 and C.colors.danger or C.colors.brassLight); love.graphics.printf(U.formatTime(self.timeLeft),C.virtualWidth/2-80,43,160,"center")
   local timerDetail=self.boss and self.boss.hp>0 and self.timeLeft<=0 and string.format("The timer has expired, but %s is alive. Kill it before 60 seconds of overtime elapse or the Crucible collapses.",self.boss.data.name) or "When this reaches zero, the Surge ends after every pending Insight choice is resolved. On boss Surges, a living boss forces up to 60 seconds of overtime."
@@ -1328,5 +1333,7 @@ function Combat:drawHUD()
   end
   UI.setColor(C.colors.muted); love.graphics.print("F1 help   Tab Focus detail   F10 skip Surge (prototype)",18,98)
 end
+
+require("src.spell_runtime")(Combat)
 
 return Combat

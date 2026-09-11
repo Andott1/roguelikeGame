@@ -2,7 +2,7 @@
 type: project-home
 status: active
 engine: Love2D 11.5
-updated: 2026-08-17
+updated: 2026-09-10
 tags:
   - cinderweave
   - source-of-truth
@@ -18,12 +18,19 @@ This directory is the dedicated Obsidian source-of-truth vault for the playable 
 
 Open [[STATUS]] first.
 
-- **Priority redesign:** [[docs/BOUNDED_EXPEDITION_REBUILD|Bounded-expedition gameplay rebuild]]
-- [[docs/CINDERWEAVE_GAME_DESIGN_SPEC|Legacy game design specification]]
+- **Current runtime:** [[docs/ARENA_SPELL_RULES_V2|Arena spell rules v2]]
+- **Selected decisions and validation:** [[docs/ARENA_FOUNDATION_IMPLEMENTATION]]
+- **Research rationale:** [[docs/FOCUS_RUNE_FOUNDATION_RESEARCH|Focus/Rune foundations, familiar elements and safe basic spells]]
+- **Earlier research:** [[docs/WEAVER_RUNE_RESEARCH|Weaver and Rune reference research]]
+- **Earlier proposal; foundation review takes priority:** [[docs/ARENA_WEAVER_RUNE_PROPOSAL|Arena roster and deep Rune programming]]
+- **Shelved experiment:** [[docs/EXPEDITION_PROTOTYPE_V0_1|Expedition prototype v0.1]]
+- [[docs/EXPEDITION_REFERENCE_RESEARCH|Reference research and design rationale]]
+- **Shelved direction:** [[docs/BOUNDED_EXPEDITION_REBUILD|Bounded-expedition gameplay rebuild]]
+- [[docs/CINDERWEAVE_GAME_DESIGN_SPEC|Arena GDD and historical production targets]]
 - [[docs/RESEARCH_SYNTHESIS|Research synthesis]]
 - [[docs/IMPLEMENTATION_MATRIX|GDD implementation matrix]]
 - [[docs/CODEBASE_MAP|Codebase map]]
-- [[docs/FORMULA_LANGUAGE|Formula language and combat identities]]
+- [[docs/FORMULA_LANGUAGE|Historical v1 formula language]]
 - [[docs/TESTING|Testing and verification]]
 - [[docs/PIXEL_ART_PRODUCTION_STANDARD|Pixel art production standard]]
 - [[docs/ART_ASSET_PIPELINE|Runtime art asset pipeline]]
@@ -44,6 +51,8 @@ The game is playable with keyboard/mouse and supports controller movement and op
 
 ## Current milestone
 
-The project is now in **gameplay rebuild planning**. [[docs/BOUNDED_EXPEDITION_REBUILD]] is the priority design track. The current executable remains a complete legacy systems prototype and evidence source; it is not the target design where it conflicts with the rebuild document. No runtime replacement is authorized until the smaller rebuild prototype contract is accepted.
+Focus and Rune foundations now precede Weaver selection. Basic spells safe with optional high-risk self-damage is accepted direction, not executable behavior yet. [[docs/FOCUS_RUNE_FOUNDATION_RESEARCH]] replaces the earlier 40-Rune count and Weaver-first sequence with a smaller usefulness test and simpler names.
 
-The staged pixel-art work and existing 1.0 content quantities are paused as legacy production targets while the new gameplay foundation is resolved. See [[docs/IMPLEMENTATION_MATRIX]] for current executable coverage and the rebuild boundary.
+The **fixed-arena game is the active direction**, with deep Noita-style Rune programming retained. Current research recommends persistent Weaver rules and a shared language with scoped multicasts and nested payloads. The specific roster and parser designs are proposals, not executable features. See [[docs/WEAVER_RUNE_RESEARCH]] and [[docs/ARENA_WEAVER_RUNE_PROPOSAL]].
+
+Expedition Stage A remains playable separately (title P / gamepad Y), but further expedition development is shelved. Existing test evidence remains in [[docs/TESTING]]. Staged pixel-art work and historical 1.0 content quantities remain pending; [[docs/IMPLEMENTATION_MATRIX]] distinguishes current coverage from proposals.

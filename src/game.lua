@@ -10,6 +10,8 @@ local Assets = require("src.assets")
 local Combat = require("src.combat")
 local Forge = require("src.forge")
 local FoundryMap = require("src.foundry_map")
+local Expedition = require("src.expedition")
+local ExpeditionView = require("src.expedition_view")
 
 local Game = {}
 Game.__index = Game
@@ -26,20 +28,20 @@ local insightStats = {
   {id="haste",name="Haste",amount=0.10,short="Focus cooldowns resolve 10% faster."},
   {id="area",name="Area",amount=0.10,short="Pulse radius, blast radius, and beam width +10%."},
   {id="reach",name="Reach",amount=0.10,short="Projectile maximum range and Beam length +10%."},
-  {id="armor",name="Armor",amount=10,short="Add 10 Armor to reduce incoming Vitality damage."},
+  {id="armor",name="Armor",amount=10,short="Add 10 Armor to reduce incoming Health damage."},
   {id="magnet",name="Magnet",amount=0.10,short="Aether attraction radius +10%."},
   {id="stability",name="Stability",amount=0.10,short="Heat cooling and Max Heat +10%."},
   {id="speed",name="Speed",amount=0.10,short="Weaver movement speed +10%."},
 }
 
 local reactionDetails = {
-  burning_oil="Ember consumes part of an oil/resin cell, creates an armed burning field, and records Ember field proof. Player-owned fire waits for the configured reaction-arm delay before it can hurt the Weaver.",
-  steam="Ember converts part of water or brine into translucent steam. Frost can then turn that steam into rime.",
-  freeze="Frost consumes most water and part of brine in the struck cell, creates ice, slows movement over it, and records Frost field proof.",
-  conduction="Storm striking conductivity above 0.12 arcs once through up to two wet or conductive enemies within 175 units. A short per-target lock prevents recursive Storm loops.",
-  corrosion="Acid deposits a persistent damaging field, increases subsequent damage to affected enemies up to 45%, and records Acid field proof.",
-  shatter="Force removes 85% of the ice in the struck cell and records an Ice Shatter reaction.",
-  rime_cloud="Frost converts part of a steam cell into ice while reducing the remaining steam.",
+  burning_oil="Fire ignites explicitly placed Oil. Ordinary owned fire is safe.",
+  steam="Historical material reaction; ordinary Water and Fire hits do not make pools.",
+  freeze="Ice builds freeze faster on Wet targets. Earth consumes freeze for a burst.",
+  conduction="Lightning from a Wet enemy arcs to up to two nearby enemies without recursive arcs.",
+  corrosion="Acid increases later hits by up to 30%. Use Field to leave an area.",
+  shatter="Earth consumes freeze for a 65% damage bonus; Nera strengthens this payoff.",
+  rime_cloud="Historical material reaction; ordinary Ice is a target effect.",
 }
 
 local function ranked(value,rank)
@@ -52,7 +54,7 @@ end
 
 function Game.new(args)
   local verification=os.getenv("CINDERWEAVE_TEST")=="1" or hasArg(args,"--test")
-  for _,suffix in ipairs({"","_FORGE","_SETUP","_UI","_TITLE","_WORLD","_BOSS","_VFX","_TOOLTIP","_HIRES","_INTEGRITY"}) do
+  for _,suffix in ipairs({"","_FORGE","_SETUP","_UI","_TITLE","_WORLD","_BOSS","_VFX","_TOOLTIP","_HIRES","_INTEGRITY","_EXPEDITION","_FOUNDATION"}) do
     verification=verification or os.getenv("CINDERWEAVE_SMOKE"..suffix)=="1"
   end
   if verification then Save.useMemory({}) end
@@ -63,7 +65,34 @@ function Game.new(args)
   self:resize(love.graphics.getDimensions())
   if os.getenv("CINDERWEAVE_TEST") ~= "1" and (self.profile.settings.displayMode or "windowed") ~= "windowed" then self:applyDisplayMode(self.profile.settings.displayMode) end
   if os.getenv("CINDERWEAVE_TEST") == "1" or hasArg(args,"--test") then self:runSelfTests(); love.event.quit(0) end
-  if os.getenv("CINDERWEAVE_SMOKE") == "1" then
+  if os.getenv("CINDERWEAVE_SMOKE_EXPEDITION") == "1" then
+    self:openExpedition()
+    local scene=os.getenv("CINDERWEAVE_EXPEDITION_SCENE") or "field"
+    if scene~="setup" then self.expedition:start(1729) end
+    if scene=="boss" or scene=="shelter" or scene=="result" then
+      self.expedition:beginBoss()
+      self.expedition:update(2.1,{x=0,y=0})
+      if scene=="shelter" then self.expedition:clearBoss()
+      elseif scene=="result" then
+        self.expedition.run.front=3; self.expedition.run.activeTime=795
+        self.expedition.run.player.x=12800+5856
+        self.expedition:finish(true,"All three gates cleared")
+      end
+    end
+    self.smokeTimer=0; self.smokeFile="smoke-expedition-"..scene..".png"
+  elseif os.getenv("CINDERWEAVE_SMOKE_FOUNDATION") == "1" then
+    self.setup.arena=2;self:newRun();self.run.practice=true
+    self.run.foci={}
+    local kits={{"mortar_reliquary",{"acid","field"}},{"choir",{"familiar","needle"}},{"mirror",{"brine","needle","on_hit","storm","pulse"}}}
+    for i,kit in ipairs(kits) do
+      local f={id=kit[1],runes={},mana=Data.foci[kit[1]].reservoir,strain=0,cooldown=0}
+      for _,id in ipairs(kit[2]) do f.runes[#f.runes+1]={id=id,rank=1} end
+      self.run.foci[i]=f
+    end
+    self.combat:refreshFoci()
+    for i=1,3 do local e=self.combat:spawnEnemy("ashling",self.run.player.x+70+i*25,self.run.player.y+50,false);e.hp=10000;e.maxHp=10000;e.speed=0 end
+    self.smokeTimer=0;self.smokeFile="smoke-foundation.png"
+  elseif os.getenv("CINDERWEAVE_SMOKE") == "1" then
     self.setup.weaver=3
     self.setup.arena=1
     self:newRun()
@@ -73,11 +102,50 @@ function Game.new(args)
     self.smokeFile="smoke-combat.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_FORGE") == "1" then
     self:openTestChamber()
-    self.run.inventory[1].rank=1
-    self.run.foci[1].runes[1]={id=self.run.inventory[1].id,rank=1}
+    self.forge.selectedFocus=2
+    self.run.foci[2].runes={}
+    for _,id in ipairs({"brine","needle","on_hit","double_cast","wind","pulse","ember","field"}) do self.run.foci[2].runes[#self.run.foci[2].runes+1]={id=id,rank=1} end
     self.combat:refreshFoci()
-    self.forge.selectedFocus=1
-    self.forge.selectedRune=1
+    self.forge:runSpellTest();self.forge.showTrace=true
+    self.forge.inspectorMode=os.getenv("CINDERWEAVE_FORGE_INSPECTOR") or "payload"
+    self.forge.showTrace=false
+    self.forge.forgeView=os.getenv("CINDERWEAVE_FORGE_VIEW") or "build"
+    if os.getenv("CINDERWEAVE_SATCHEL_MERGE")=="1" then
+      self.run.inventory={}
+      for _,id in ipairs({"needle","ember","frost","storm","acid"}) do for _=1,4 do self.run.inventory[#self.run.inventory+1]={id=id,rank=1} end end
+      self.forge.inspectorMode="merge";self.forge.padActive=true;self.forge.padId="merge_satchel"
+    elseif os.getenv("CINDERWEAVE_SATCHEL_MERGE")=="single" then
+      self.run.inventory={{id="needle",rank=2},{id="needle",rank=1},{id="needle",rank=1},{id="needle",rank=2}}
+      self.forge.inspectorMode="details";self.forge.padActive=true;self.forge.padId="inventory:2"
+    end
+    if self.forge.forgeView=="foci" then
+      self.run.reserveFoci={U.copy(self.run.foci[2]),U.copy(self.run.foci[1])}
+      self.run.reserveFoci[1].purchasePrice=32
+      self.forge.storageSelection={kind="reserve",index=1};self.forge.swapReserve=1
+      self.forge.padActive=true;self.forge.padId="storage:equipped:1"
+    end
+    if os.getenv("CINDERWEAVE_FORGE_STRESS")=="1" then
+      self.run.foci[2].id="mortar_reliquary";self.run.foci[2].runes={}
+      for i=1,12 do self.run.foci[2].runes[i]={id="ward",rank=4} end
+      self.combat:refreshFoci()
+    end
+    if os.getenv("CINDERWEAVE_FORGE_UPGRADE")=="1" then
+      self.run.foci[2].runes={{id="ember",rank=1},{id="needle",rank=2}}
+      self.run.inventory={{id="needle",rank=1},{id="needle",rank=1},{id="ember",rank=1}}
+      self.forge.selectedSlot=2;self.forge.inspectorMode="details"
+      self.combat:refreshFoci()
+    end
+    if os.getenv("CINDERWEAVE_FORGE_WIDTH")=="1920" then
+      love.window.setMode(1920,1080,{resizable=true,vsync=0});self:resize(love.graphics.getDimensions())
+    end
+    if os.getenv("CINDERWEAVE_FORGE_MERGE")=="1" then
+      self.run.foci[2].runes[2].rank=2
+      table.insert(self.run.inventory,1,{id="needle",rank=2});self.forge.selectedRune=1
+      self.forge.selectedSlot=2;self.forge.inspectorMode="details"
+      self.combat:refreshFoci()
+      love.window.setMode(1920,1080,{resizable=true,vsync=0});self:resize(love.graphics.getDimensions())
+      love.mouse.setPosition(451,469)
+    end
     self.smokeTimer=0
     self.smokeFile="smoke-forge.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_INTEGRITY") == "1" then
@@ -87,6 +155,8 @@ function Game.new(args)
     self.smokeFile="smoke-integrity.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_SETUP") == "1" then
     self.state="setup"
+    if os.getenv("CINDERWEAVE_SETUP_WIDTH")=="1920" then love.window.setMode(1920,1080,{resizable=true,vsync=0});self:resize(love.graphics.getDimensions()) end
+    if os.getenv("CINDERWEAVE_SETUP_MENU") then self:openSetupMenu(os.getenv("CINDERWEAVE_SETUP_MENU"));self.setupKeyboard=true end
     self.smokeTimer=0
     self.smokeFile="smoke-setup.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_UI") == "1" then
@@ -206,10 +276,12 @@ function Game:resize(w,h)
   if density~=(self.fontDensity or 0) then
     self.fontDensity=density
     self.fonts={
-      small=love.graphics.newFont(12,"normal",density),
-      normal=love.graphics.newFont(15,"normal",density),
-      medium=love.graphics.newFont(21,"normal",density),
-      large=love.graphics.newFont(40,"normal",density),
+      small=love.graphics.newFont("game_assets/fonts/PixelCode.ttf",12,"mono",density),
+      normal=love.graphics.newFont("game_assets/fonts/PixelCode.ttf",14,"mono",density),
+      medium=love.graphics.newFont("game_assets/fonts/PixelCode-Bold.ttf",20,"mono",density),
+      forgeHeading=love.graphics.newFont("game_assets/fonts/PixelCode-Bold.ttf",28,"mono",density),
+      forgeTiny=love.graphics.newFont("game_assets/fonts/PixelCode.ttf",10,"mono",density),
+      large=love.graphics.newFont("game_assets/fonts/PixelCode-Bold.ttf",40,"mono",density),
     }
     love.graphics.setFont(self.fonts.normal)
   end
@@ -223,8 +295,18 @@ function Game:toVirtual(x,y)
 end
 
 function Game:shutdown()
+  if self.state=="expedition" and self.expedition and not self.expedition:saveCheckpoint() then
+    self.expedition.paused=true
+    return true
+  end
   if self.audio then self.audio:stop() end
   Save.writeProfile(self.profile)
+end
+
+function Game:openExpedition()
+  self.expedition=Expedition.new(self)
+  self.state="expedition"
+  self.saveError=nil
 end
 
 function Game:captureCheckpoint(phase)
@@ -259,8 +341,8 @@ function Game:newRun(skipState,practice)
   local startRunes={}
   for _,id in ipairs(w.runes) do startRunes[#startRunes+1]={id=id,rank=1} end
   self.run={
-    version=1,practice=practice or false,pendingInsights=0,weaver=weaverId,arena=Data.arenaOrder[self.setup.arena],temper=self.setup.temper,mode=self.setup.mode,contract=self.setup.contract,blueprint=self.setup.blueprint,
-    wave=1,bank=0,seals=0,rerolls=0,principles={},evidence={},inventory={{id="pulse",rank=1},{id="frost",rank=1},{id="on_hit",rank=1}},shopOffers=nil,shopLocks={},
+    version=1,rulesVersion=2,practice=practice or false,pendingInsights=0,weaver=weaverId,arena=Data.arenaOrder[self.setup.arena],temper=self.setup.temper,mode=self.setup.mode,contract=self.setup.contract,blueprint=self.setup.blueprint,
+    wave=1,bank=12,seals=0,rerolls=0,principles={},evidence={},inventory={{id="pulse",rank=1},{id="frost",rank=1},{id="on_hit",rank=1}},shopOffers=nil,shopLocks={},
     foci={{id=w.focus,runes=startRunes,mana=Data.foci[w.focus].reservoir,strain=0,cooldown=0}},
     player={x=C.virtualWidth/2,y=C.virtualHeight/2,radius=12,hp=maxHp,maxHp=maxHp,ward=maxWard,maxWard=maxWard,wardDelay=0,invuln=0,speed=195*(1+(w.mods.speed or 0)),facing=1,magnet=68,level=1,xp=0,xpNext=12,stats={power=w.mods.power or 0,haste=0,reach=0,area=0,duration=0,force=0,precision=0,fortune=0,magnet=0,alchemy=w.mods.alchemy or 0,armor=0,evasion=0,stability=0,speed=0}},
     stats={kills=0,damage=0,damageTaken=0,reactions={},overloads=0,aetherCollected=0,bestSurge=1,started=os.time()},deathLog={},
@@ -284,6 +366,7 @@ function Game:continueRun()
   local snapshot=saved.version==2 and saved or {version=2,phase="combat_start",run=saved}
   if snapshot.phase~="forge" and snapshot.phase~="combat_start" then return end
   if not snapshot.run or snapshot.run.ended or snapshot.run.practice then return end
+  if snapshot.run.rulesVersion~=2 then self.saveError="Old spell rules: start a new arena run. Your old checkpoint is preserved.";return end
   self.result=nil; self.levelChoices=nil; self.saveError=nil
   self.run=U.copy(snapshot.run)
   self.run.pendingInsights=self.run.pendingInsights or 0
@@ -316,7 +399,9 @@ function Game:openTestChamber()
   self.run.evidence={storm=true,frost=true,ember=true,acid=true}
   self.run.inventory={}
   for _,id in ipairs(Data.runeOrder) do self.run.inventory[#self.run.inventory+1]={id=id,rank=4} end
-  while #self.run.foci<C.maxFoci do local id=Data.focusOrder[#self.run.foci+1]; self.run.foci[#self.run.foci+1]={id=id,runes={},mana=Data.foci[id].reservoir,strain=0,cooldown=0} end
+  self.run.foci={}
+  local kits={{"ember","needle"},{"brine","needle","on_hit","storm","pulse"},{"wind","pulse"},{"acid","field"},{"ward","pulse"},{"familiar","needle"}}
+  for i=1,C.maxFoci do local id=Data.focusOrder[i];local runes={};for _,rid in ipairs(kits[i]) do runes[#runes+1]={id=rid,rank=1} end;self.run.foci[i]={id=id,runes=runes,mana=Data.foci[id].reservoir,strain=0,cooldown=0} end
   self.combat:refreshFoci()
   self.combat.active=false
   self.forge=Forge.new(self,self.combat,true)
@@ -331,6 +416,7 @@ function Game:openForge(combat)
   self.run.stats.damage=self.run.stats.damage+combat.stats.damage
   combat.waveAccounted=true
   combat.active=false
+  combat.spellQueue={};combat.spellFields={};combat.helpers={}
   self.forge=Forge.new(self,combat,false)
   self.state="forge"
   self:captureCheckpoint("forge")
@@ -364,7 +450,7 @@ function Game:makeLevelChoices()
   local current=self.run.player.stats[stat.id] or 0
   local detail
   if stat.id=="armor" then
-    detail=string.format("Incoming-hit reduction changes from %.1f%% to %.1f%%. Armor reduces the complete hit first, then Ward absorbs the reduced damage before Vitality.",armorReduction(current)*100,armorReduction(current+stat.amount)*100)
+    detail=string.format("Incoming-hit reduction changes from %.1f%% to %.1f%%. Armor reduces the complete hit first, then Shield absorbs the reduced damage before Health.",armorReduction(current)*100,armorReduction(current+stat.amount)*100)
   elseif stat.id=="speed" then
     detail=string.format("Current movement multiplier %.0f%% > %.0f%%; base Weaver speed is %.0f world units/second.",(1+current)*100,(1+current+stat.amount)*100,self.run.player.speed)
   elseif stat.id=="magnet" then
@@ -381,20 +467,20 @@ function Game:makeLevelChoices()
   local upgrades={}
   for focusIndex,focus in ipairs(self.run.foci) do
     for slot,entry in ipairs(focus.runes) do
-      if entry.rank<4 then upgrades[#upgrades+1]={focusIndex=focusIndex,slot=slot,id=entry.id,rank=entry.rank} end
+      if entry.rank<4 and not Data.runes[entry.id].structural then upgrades[#upgrades+1]={focusIndex=focusIndex,slot=slot,id=entry.id,rank=entry.rank} end
     end
   end
   local upgrade=#upgrades>0 and upgrades[love.math.random(#upgrades)] or nil
   local upgradeChoice
   if upgrade then
     local installed=Data.runes[upgrade.id]
-    upgradeChoice={kind="upgrade",focusIndex=upgrade.focusIndex,slot=upgrade.slot,id=upgrade.id,fromRank=upgrade.rank,name="Polish "..installed.name,desc=string.format("Focus %d socket %d: Rank %s > %s.",upgrade.focusIndex,upgrade.slot,string.rep("I",upgrade.rank),string.rep("I",upgrade.rank+1)),detail=string.format("This installed Rune gains 34%% rank scaling: Damage %.0f > %.0f, Mana %.0f > %.0f, and Heat %.0f > %.0f where that value applies.",ranked(installed.damage,upgrade.rank),ranked(installed.damage,upgrade.rank+1),ranked(installed.mana,upgrade.rank),ranked(installed.mana,upgrade.rank+1),ranked(installed.strain,upgrade.rank),ranked(installed.strain,upgrade.rank+1))}
+    upgradeChoice={kind="upgrade",focusIndex=upgrade.focusIndex,slot=upgrade.slot,id=upgrade.id,fromRank=upgrade.rank,name="Upgrade "..installed.name,desc=string.format("Focus %d socket %d: Rank %s > %s.",upgrade.focusIndex,upgrade.slot,string.rep("I",upgrade.rank),string.rep("I",upgrade.rank+1)),detail=string.format("This Rune gains numeric strength; branch counts stay fixed. Damage %.0f > %.0f, Mana %.0f > %.0f, and Heat %.0f > %.0f where that value applies.",(installed.damage or 0)*(1+(upgrade.rank-1)*0.25),(installed.damage or 0)*(1+upgrade.rank*0.25),(installed.mana or 0)*(1+(upgrade.rank-1)*0.10),(installed.mana or 0)*(1+upgrade.rank*0.10),(installed.strain or 0)*(1+(upgrade.rank-1)*0.10),(installed.strain or 0)*(1+upgrade.rank*0.10))}
   else
-    upgradeChoice={kind="repair",name="Field Repair",desc="Restore 12 Vitality now.",detail=string.format("Vitality %.0f / %.0f > %.0f / %.0f. No installed Rune is below Rank IV, so this Insight becomes a repair.",self.run.player.hp,self.run.player.maxHp,math.min(self.run.player.maxHp,self.run.player.hp+12),self.run.player.maxHp)}
+    upgradeChoice={kind="repair",name="Field Repair",desc="Restore 12 Health now.",detail=string.format("Health %.0f / %.0f > %.0f / %.0f. No installed Rune is below Rank IV, so this Insight becomes a repair.",self.run.player.hp,self.run.player.maxHp,math.min(self.run.player.maxHp,self.run.player.hp+12),self.run.player.maxHp)}
   end
   return {
     {kind="stat",id=stat.id,amount=stat.amount,name=stat.name,desc=stat.short,detail=detail},
-    {kind="rune",id=runeId,name=rune.name,desc="Gain Rank-I "..runeJobs[rune.class].." Rune: "..rune.desc,detail=string.format("Sent to the Forge satchel; it is not installed automatically. Rank I contributes %.0f Damage, %.0f Mana, and %.0f Heat where those values apply. Two equal-rank satchel copies fuse automatically.",ranked(rune.damage,1),ranked(rune.mana,1),ranked(rune.strain,1))},
+    {kind="rune",id=runeId,name=rune.name,desc="Gain Rank-I "..runeJobs[rune.class].." Rune: "..rune.desc,detail=string.format("Sent to the Forge satchel; it is not installed automatically. Rank I contributes %.0f Damage, %.0f Mana, and %.0f Heat where those values apply. Drop a matching-tier copy onto an installed Rune to merge it.",ranked(rune.damage,1),ranked(rune.mana,1),ranked(rune.strain,1))},
     upgradeChoice,
   }
 end
@@ -432,7 +518,7 @@ function Game:endRun(won,cause)
   self.run.pendingInsights=0
   self.levelChoices=nil
   self.checkpoint=nil
-  if self.combat then self.combat.active=false end
+  if self.combat then self.combat.active=false;self.combat.spellQueue={};self.combat.spellFields={};self.combat.helpers={} end
   local reactions=0; for _ in pairs(self.run.stats.reactions) do reactions=reactions+1 end
   local reward=math.max(1,math.floor(self.run.wave/2))+self.run.temper*2+(won and 8 or 0)+math.min(5,reactions)
   self.profile.emberThread=(self.profile.emberThread or 0)+reward
@@ -446,7 +532,8 @@ function Game:endRun(won,cause)
 end
 
 function Game:update(dt)
-  if self.state=="combat" then self.combat:update(dt)
+  if self.state=="expedition" then self.expedition:update(dt)
+  elseif self.state=="combat" then self.combat:update(dt)
   elseif self.state=="forge" then self.forge:update(dt)
   end
   local arenaId=self.run and self.run.arena or Data.arenaOrder[self.setup.arena]
@@ -458,6 +545,8 @@ function Game:update(dt)
 end
 
 function Game:keypressed(key,scancode,isrepeat)
+  if self.state=="expedition" then self.expedition:keypressed(key); return end
+  if self.state=="title" and key=="p" then self:openExpedition(); return end
   if key=="f1" then
     if self.state=="help" then self.state=self.previousState or "title" else self.previousState=self.state; self.state="help" end
     return
@@ -484,15 +573,26 @@ function Game:keyreleased(key)
 end
 
 function Game:gamepadpressed(joystick,button)
+  if self.state=="forge" and button~="start" and button~="back" then self.forge:gamepadpressed(button);return end
+  if self.state=="expedition" then self.expedition:gamepadpressed(button); return end
+  if self.state=="title" and button=="y" then self:openExpedition(); return end
   if button=="start" then self:keypressed("escape") elseif button=="back" then self:keypressed("f1") elseif button=="x" and self.state=="combat" then self.combat:interact() elseif button=="a" and self.state=="levelup" then self:chooseLevel(1) end
 end
 
 function Game:mousepressed(x,y,button)
   x,y=self:toVirtual(x,y)
+  if self.state=="expedition" then
+    if button~=1 then return end
+    for id,rect in pairs(self.buttons) do
+      if id:match("^exp_") and rect.enabled and U.rectContains(rect,x,y) then self.expedition:action(id:sub(5)); return end
+    end
+    return
+  end
   if self.state=="forge" then self.forge:mousepressed(x,y,button); return end
   for id,rect in pairs(self.buttons) do
     if U.rectContains(rect,x,y) and rect.enabled then
-      if id=="new" then self.state="setup"
+      if id=="expedition" then self:openExpedition()
+      elseif id=="new" then self.state="setup"
       elseif id=="continue" then self:continueRun()
       elseif id=="test" then self:openTestChamber()
       elseif id=="codex" then self.state="codex"
@@ -570,11 +670,11 @@ function Game:changeSetting(id)
 end
 
 function Game:drawWorldPass()
-  if not self.combat or not self.worldCanvas then return end
+  if not self.worldCanvas or (self.state~="expedition" and not self.combat) then return end
   love.graphics.setCanvas(self.worldCanvas)
   love.graphics.clear(0.01,0.01,0.015,1)
   love.graphics.push("all")
-  self.combat:drawWorld()
+  if self.state=="expedition" then ExpeditionView.world(self.expedition) else self.combat:drawWorld() end
   love.graphics.pop()
   love.graphics.setCanvas()
   love.graphics.push("all")
@@ -591,7 +691,8 @@ function Game:drawNativePass()
   local mouseX,mouseY=self:toVirtual(love.mouse.getPosition())
   UI.beginFrame(mouseX,mouseY)
   self.buttons={}
-  if self.state=="combat" then
+  if self.state=="expedition" then ExpeditionView.ui(self.expedition)
+  elseif self.state=="combat" then
     self.combat:drawUI()
     if self.showFocus then self:drawFocusOverlay() end
   elseif self.state=="forge" then self.forge:draw()
@@ -617,7 +718,7 @@ end
 function Game:draw()
   love.graphics.origin()
   love.graphics.clear(0.01,0.01,0.015,1)
-  local worldState=(self.state=="combat" or self.state=="levelup" or self.state=="pause" or (self.state=="help" and self.previousState=="combat"))
+  local worldState=(self.state=="expedition" or self.state=="combat" or self.state=="levelup" or self.state=="pause" or (self.state=="help" and self.previousState=="combat"))
   if worldState then self:drawWorldPass() end
   self:drawNativePass()
   if self.smokeCaptureRequested and not self.smokeCaptured then
@@ -635,12 +736,12 @@ function Game:draw()
 end
 function Game:drawMenuBackground(dim)
   love.graphics.clear(C.colors.background)
-  if self.assets then self.assets:drawMenuBackdrop(0,0,C.virtualWidth,C.virtualHeight,1) end
-  UI.setColor(C.colors.background,dim or 0.68); love.graphics.rectangle("fill",0,0,C.virtualWidth,C.virtualHeight)
-  love.graphics.setBlendMode("add","alphamultiply")
-  UI.setColor(C.colors.teal,0.035); love.graphics.circle("fill",210,170,210)
-  UI.setColor(C.colors.fire,0.028); love.graphics.circle("fill",1080,570,260)
-  love.graphics.setBlendMode("alpha")
+  UI.setColor({0.035,0.055,0.065,1});love.graphics.rectangle("fill",0,0,C.virtualWidth,C.virtualHeight)
+  UI.setColor({0.075,0.105,0.12,1})
+  for x=0,C.virtualWidth,32 do love.graphics.rectangle("fill",x,0,1,C.virtualHeight) end
+  for y=0,C.virtualHeight,32 do love.graphics.rectangle("fill",0,y,C.virtualWidth,1) end
+  UI.setColor({0.025,0.045,0.055,0.7});love.graphics.rectangle("fill",16,16,C.virtualWidth-32,C.virtualHeight-32)
+
 end
 
 function Game:drawTitle()
@@ -651,11 +752,15 @@ function Game:drawTitle()
   love.graphics.setFont(self.fonts.normal)
   UI.panel(430,205,420,418)
   UI.button("new",475,238,330,52,"NEW CRUCIBLE",true,self.buttons,C.colors.teal,{title="START A NEW RUN",body="Opens run setup. Choose one of eight Weaver starters, one of three material arenas, Temper 0–5, a stored but not-yet-evaluated Contract target, and a Rune Blueprint before Surge 1.",width=390})
-  UI.button("continue",475,302,330,46,"CONTINUE CHECKPOINT",Save.loadRun()~=nil,self.buttons,C.colors.brassLight,{title="RESUME CHECKPOINT",body="Restores the latest Forge edits or restarts the saved Surge from its original starting build, health, currency, materials, and random state. Older untagged saves restart their recorded Surge.",width=380})
+  UI.button("continue",475,302,330,46,"CONTINUE CHECKPOINT",Save.loadRun()~=nil,self.buttons,C.colors.brassLight,{title="RESUME CHECKPOINT",body="Restores the latest Forge edits or restarts the saved Surge from its original starting build, health, currency, materials, and random state. Old run.lua files are retained separately and are not converted to these spell rules.",width=380})
   UI.button("test",475,360,330,46,"FORMULA TEST CHAMBER",true,self.buttons,C.colors.magenta,{title="UNRESTRICTED BUILD LAB",body="Starts a non-progression Forge with 9,999 Aether, 9 Seals, all current Runes at Rank IV, six Foci, every Principle, and field proof. It cannot advance a run.",width=390})
   UI.button("codex",475,418,330,46,"CODEX",true,self.buttons,C.colors.brass,{title="REACTIONS, MASTERWORKS, AND FORMULAS",body="Shows proven reactions, revealed Masterwork requirements, and the left-to-right rules used by Formula sockets.",width=380})
   UI.button("settings",475,476,330,46,"ACCESSIBILITY & SETTINGS",true,self.buttons,C.colors.brass,{title="ACCESSIBILITY, FEEDBACK, AND AUDIO",body="Adjust effect opacity, screen shake, combat flashes, simulation speed, reaction warnings, enemy assists, and separate Master, Music, and Sound Effects levels.",width=400})
   UI.button("quit",475,534,330,46,"QUIT",true,self.buttons,C.colors.danger)
+  UI.panel(895,238,345,230,"SHELVED EXPERIMENT")
+  UI.setColor(C.colors.text); love.graphics.printf("Weatherbound / Stage A\nThree fronts, authored routes,\nboss gates and safe shelters.",917,285,300,"left")
+  UI.button("expedition",915,374,305,48,"EXPEDITION PROTOTYPE",true,self.buttons,C.colors.teal)
+  UI.setColor(C.colors.muted); love.graphics.print("P / gamepad Y to open",917,437)
   UI.setColor(C.colors.muted); love.graphics.printf("Illustrated prototype · Love2D 11.5 · F1 for controls",0,660,C.virtualWidth,"center")
   UI.setColor(C.colors.cyan); love.graphics.print("EMBER THREAD  "..(self.profile.emberThread or 0),24,680)
 end
@@ -666,9 +771,9 @@ function Game:weaverContext(id)
   local maxHp=w.mods.maxHp or 100
   local maxWard=20+(w.mods.ward or 0)
   local speed=195*(1+(w.mods.speed or 0))
-  local compiled=Formula.compile(w.runes,fd,{power=w.mods.power or 0,area=0,reach=0})
+  local compiled=Formula.compileProgram(w.runes,fd,{power=w.mods.power or 0,area=0,reach=0})
   local runeNames={}; for _,runeId in ipairs(w.runes) do runeNames[#runeNames+1]=Data.runes[runeId].name end
-  return string.format("%d Vitality · %d Ward · %.0f movement speed\n%s · %s · %d sockets\n%s\nSTART: %s\nRESULT: %s\nEvery %.2fs · %s\nWEAVER: %s",maxHp,maxWard,speed,fd.name,fd.role,fd.capacity,fd.summary,table.concat(runeNames," > "),Formula.explain(compiled),fd.interval+fd.reset/compiled.repeatCount,Formula.describe(compiled),w.runtimeDesc or w.desc)
+  return string.format("%d Health · %d Shield · %.0f movement speed\n%s · %s · %d sockets\n%s\nSTART: %s\nRESULT: %s\nEvery %.2fs · %s\nWEAVER: %s",maxHp,maxWard,speed,fd.name,fd.role,fd.capacity,fd.summary,table.concat(runeNames," > "),Formula.explain(compiled),fd.interval+fd.reset/compiled.repeatCount,Formula.describe(compiled),w.runtimeDesc or w.desc)
 end
 
 function Game:arenaContext(id)
@@ -724,7 +829,7 @@ function Game:drawSetup()
   UI.panel(24,lowerY,310,lowerH,"SELECTED WEAVER",false)
   love.graphics.setFont(self.fonts.medium); UI.setColor(C.colors.text); love.graphics.print(selected.name:upper(),46,402); love.graphics.setFont(self.fonts.small); UI.setColor(C.colors.brassLight); love.graphics.print(selected.title,46,428); love.graphics.setFont(self.fonts.normal)
   UI.setColor(C.colors.muted); love.graphics.printf(selected.desc or selected.runtimeDesc or "",46,456,266,"left")
-  UI.setColor(C.colors.brassLight); love.graphics.print("STARTING BUILD",46,522); UI.setColor(C.colors.muted); love.graphics.printf("Choose a Focus in the Forge, then shape the first Surge around this Weaver's identity.",46,544,266,"left")
+  UI.setColor(C.colors.brassLight); love.graphics.print("STARTING BUILD",46,522); UI.setColor(C.colors.muted); local kit={};for _,id in ipairs(selected.runes) do kit[#kit+1]=Data.runes[id].name end; love.graphics.printf(Data.foci[selected.focus].name.." / "..table.concat(kit," > "),46,544,266,"left")
 
   UI.panel(346,lowerY,910,lowerH,"RUN PARAMETERS",false)
   local leftX=372; local rightX=832; local fieldW=400
@@ -831,7 +936,7 @@ function Game:drawSettings()
   end
   local s=self.profile.settings
   settingRow(102,108,480,"PLAYER EFFECT OPACITY","opacity",s.playerEffects,"Player projectiles, material fields, impact art, and Overload effects. Aether and enemy telegraphs remain fully visible.",C.colors.teal)
-  settingRow(102,162,480,"SCREEN SHAKE","shake",s.shake or 0.35,"Camera impulse from casts, impacts, Ward breaks, damage, boss attacks, and phase changes. The HUD remains stationary; zero disables it.",C.colors.brassLight)
+  settingRow(102,162,480,"SCREEN SHAKE","shake",s.shake or 0.35,"Camera impulse from casts, impacts, Shield breaks, damage, boss attacks, and phase changes. The HUD remains stationary; zero disables it.",C.colors.brassLight)
   settingRow(102,216,480,"COMBAT FLASHES","flash",s.flashes or 1,"Brief cast, hit, damage, and boss-phase color washes. Telegraph shapes remain active when this is zero.",C.colors.magenta)
   settingRow(102,270,480,"GAME SPEED","speed",s.gameSpeed,"Combat simulation multiplier, including movement, attacks, materials, and timer. Menus remain real-time.",C.colors.brassLight)
   settingRow(102,324,480,"REACTION ARMING","arm",s.dangerArm or 1,"Warning-time multiplier before player-owned fire and acid can hurt the Weaver.",C.colors.danger)
@@ -846,7 +951,7 @@ function Game:drawSettings()
   UI.setColor(C.colors.brassLight); love.graphics.print("AUDIO MIX",682,304); UI.setColor(C.colors.brass,0.65); love.graphics.rectangle("fill",682,330,490,2)
   settingRow(682,350,490,"MASTER","master",s.master or 0.75,"Final volume applied to music and sound effects.",C.colors.brassLight)
   settingRow(682,408,490,"MUSIC","music",s.music or 0.45,"State-aware layered score: arena motif, Forge rhythm, combat pressure, and boss replacement layer.",C.colors.teal)
-  settingRow(682,466,490,"SOUND EFFECTS","sfx",s.effects or 0.75,"UI, cast, impact, reaction, pickup, Ward, damage, Overload, and boss cues.",C.colors.magenta)
+  settingRow(682,466,490,"SOUND EFFECTS","sfx",s.effects or 0.75,"UI, cast, impact, reaction, pickup, Shield, damage, Overload, and boss cues.",C.colors.magenta)
   UI.setColor(C.colors.muted);love.graphics.printf("Difficulty assists preserve profile unlock eligibility; canonical Daily scoring expects 100%.",682,535,490,"left")
   UI.button("settings_back",70,625,180,44,"BACK",true,self.buttons,C.colors.brass)
 end
@@ -872,8 +977,8 @@ function Game:runSelfTests()
   local errors=Formula.validateAll()
   assert(#errors==0,table.concat(errors,"\n"))
   assert(#Data.weaverOrder==8,"Expected 8 Weavers")
-  assert(#Data.focusOrder==10,"Expected 10 Focus chassis")
-  assert(#Data.runeOrder==33,"Expected 33 prototype Runes")
+  assert(#Data.focusOrder==7,"Expected seven selected Foci")
+  assert(#Data.runeOrder==36,"Expected 36 selected Runes")
   assert(#Data.arenaOrder==3,"Expected 3 arenas")
   assert(#Data.enemyOrder==12,"Expected 12 routine enemies")
   assert(#Data.specialists==5,"Expected 5 specialists")
@@ -899,7 +1004,7 @@ function Game:runSelfTests()
   assert(chainedStorm.valid and chainedStorm.trigger=="on_hit" and chainedStorm.payload.element=="storm" and chainedStorm.payload.chainElement=="storm" and math.floor(chainedStorm.payload.vectors.chain)==3,"Explicit On Hit + Storm + Chain + Storm order did not compile as shown")
   local wetStorm=Formula.compile({"pulse","brine","if_wet","storm","chain"},Data.foci.coil,{})
   assert(wetStorm.valid and wetStorm.element=="brine" and wetStorm.trigger=="on_hit" and wetStorm.payload.condition=="wet" and wetStorm.payload.element=="storm" and math.floor(wetStorm.payload.vectors.chain)==3,"Brine + If Wet + Storm + Chain order did not compile as shown")
-  assert(Formula.name(wetStorm)=="Pulse > Brine > If target is Wet: Storm > Chain","Formula summary does not mirror socket order")
+  assert(Formula.name(wetStorm)=="Blast > Water > If target is Wet: Lightning > Chain Hits","Formula summary does not mirror socket order")
   for _,element in ipairs({"ember","frost","acid","brine","force"}) do
     local elemental=Formula.compile({"needle",element},Data.foci.surveyor,{})
     assert(elemental.valid and elemental.damage>=15,"Non-Storm element lacks a viable baseline: "..element)
@@ -977,13 +1082,13 @@ function Game:runSelfTests()
   assert(self.state=="forge" and self.forge,"Combat did not transition into the Forge")
   local selectedFocus=self.run.foci[self.forge.selectedFocus]; local runeCount=#selectedFocus.runes; local inventoryCount=#self.run.inventory
   self.forge:installRune(1,runeCount+2); assert(#selectedFocus.runes==runeCount and #self.run.inventory==inventoryCount,"Forge allowed a gap in the left-to-right formula")
-  local placement=self.forge:previewPlacement(selectedFocus,runeCount+1,2); assert(placement and placement.valid,"Forge valid-placement preview failed")
+  local placement=self.forge:previewPlacement(selectedFocus,runeCount+1,1); assert(placement and placement.valid,"Forge valid-placement preview failed")
   self.run.foci[2]={id="coil",runes={},mana=Data.foci.coil.reservoir,strain=0,cooldown=0}
   self.combat:refreshFoci()
   local olderSocketId=self.forge:socketButtonId(1,runeCount+1)
   local newerSocketId=self.forge:socketButtonId(2,1)
   assert(olderSocketId~=newerSocketId,"Forge socket controls collide across Focus rows")
-  self.forge.selectedFocus=1; self.forge.selectedRune=2
+  self.forge.selectedFocus=1; self.forge.selectedRune=1
   self.forge.buttons={[olderSocketId]={x=0,y=0,w=20,h=20,enabled=true}}
   self.forge:mousepressed(10,10,1)
   assert(#selectedFocus.runes==runeCount+1 and #self.run.foci[2].runes==0,"Forge could not edit an older Focus after acquiring a newer Focus")
@@ -1029,7 +1134,10 @@ function Game:runSelfTests()
   assert(self.state=="combat" and self.run.wave==completedWave+1,"Forge did not transition into the next Surge")
   Save.clearRun()
   require("tests.run_integrity").run()
+  require("tests.expedition").run()
+  require("tests.foundation").run()
   print("CINDERWEAVE_TEST_PASS")
 end
 
+require("src.setup_screen")(Game)
 return Game

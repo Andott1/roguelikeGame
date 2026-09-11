@@ -10,6 +10,32 @@ tags:
 
 # Runtime art asset pipeline
 
+## 2026-09-11 - Rune pixel icons
+
+`game_assets/ui/runes-v1/` contains 36 transparent **48 x 48** gameplay Rune PNGs. Built-in image generation supplied individual masters; a one-off exporter produced them using nearest resampling with preserved alpha; that script was removed during cleanup. Exact prompts, sources and labelled contact sheet are retained alongside the assets; native tests retain the validation checks. `src/rune_icons.lua` integrates them with Forge/shared Rune UI and retains previous symbols as fallbacks. [[RUNE_PIXEL_ICONS]] supersedes earlier procedural-only Rune descriptions. 70 native cases pass; contact sheet and Forge inspected.
+
+## 2026-09-11 - Setup composition
+
+[[SETUP_COMPOSITION_IMPLEMENTATION]] replaces ornate setup panels with Forge-aligned quiet portrait cards, selectors and local tooltip surfaces. Existing Weaver and Focus assets plus PixelCode are reused. Unrelated menu surfaces retain their existing styling.
+
+## 2026-09-11 - Approved Forge composition
+
+[[FORGE_COMPOSITION_IMPLEMENTATION]] is the native Forge surface reference. Forge cells now use quiet unframed styling rather than repeated ornate nine-slices. Twenty approved mockup silhouettes are rendered from 32px row runs in `src/forge_glyphs.lua`; other Rune glyphs retain procedural fallbacks. Existing Focus art and bundled PixelCode are retained, adding density-aware 28px headings and 10px narrow socket labels. Shared nine-slice assets remain in use outside this Forge view.
+
+## 2026-09-10 - PixelCode font
+
+PixelCode typography: copied installed `C:/Windows/Fonts/PixelCode.ttf` and `PixelCode-Bold.ttf` unchanged into `game_assets/fonts/`. Embedded copyright/author metadata retained in `PixelCode-NOTICE.txt`. `Game:resize` loads regular at 12/14 and bold at 20/40 with mono hinting and existing density-aware resolution handling. This replaces the default LÖVE font throughout the UI.
+
+## Current Forge skin
+
+`game_assets/ui/forge-nine-slice-v1.png` replaces flat shared UI surfaces with four sprite states; `src/ui_nine_slice.lua` provides nine-quad rendering and nearest sampling. The exact built-in image-generation prompt is retained alongside the PNG. Procedural fallback remains supported. [[FORGE_SPRITE_SKIN]] records crop metadata, integration and verification.
+
+
+## UI implementation update - 2026-09-10
+
+Shared UI now uses procedural opaque square surfaces and a quiet menu grid; painted iron/backdrop images remain on disk but are not used by the shared UI surface renderer. Rune symbols remain procedural and text remains native/density-aware. See [[PIXEL_UI_AND_RENDER_AUDIT]] for inspected 720p/1080p captures. Other asset-family descriptions below retain their staged scope.
+
+
 ## Scope
 
 Pixel art is now the required final style for every asset family. The conversion proceeds piece by piece under [[docs/PIXEL_ART_PRODUCTION_STANDARD]], with the preceding illustrated asset retained as a safe fallback until its pixel replacement is integrated and verified. The current hybrid build is a migration state, not the destination.

@@ -1,7 +1,7 @@
 ---
 type: project-status
-status: gameplay-rebuild-planning
-updated: 2026-09-09
+status: arena-foundation-v2-playable
+updated: 2026-09-10
 engine: Love2D 11.5
 tags:
   - status
@@ -10,15 +10,80 @@ tags:
 
 # Project status
 
+## 2026-09-11 - Validation artifact cleanup
+
+Removed 48 untracked validation screenshots/logs, temporary metadata files and one-off capture/export scripts at the owner's request. Native runtime assets, test code, source art, approved mockups and existing tracked/expedition evidence remain. Added scoped ignore rules and replaced links to removed outputs with historical labels. **70 native cases pass** after cleanup; no new log file retained.
+
+## 2026-09-11 - 48px Rune icon set
+
+All 36 gameplay Runes now have generated transparent 48 x 48 pixel icons, integrated into Forge/shared Rune rendering with existing-symbol fallbacks. Source masters, prompts and contact sheet are preserved. [[docs/RUNE_PIXEL_ICONS]] records production and evidence. **70 native cases pass**; full contact sheet and native Forge render inspected. Owner art acceptance remains pending.
+
+## 2026-09-11 - Individual and bulk satchel upgrades
+
+Owner-requested **Upgrade one / U** preserves other copies; **Merge all / G** combines the entire satchel to the maximum possible tiers, capped at IV. Both have previews, controller-accessible buttons and transaction undo. [[docs/SATCHEL_UPGRADES]] supersedes earlier socket-only merging rules. **69 native cases pass**; native single/bulk previews inspected. Physical-controller feel remains pending.
+
+## 2026-09-11 - Focus reserves, swapping and sales
+
+Implemented six equipped plus two reserve Foci, free Forge swaps with complete builds preserved, reserve-aware buying, and Focus sales returning socketed Runes. Initial resale is 50% of purchase price; starters use a fixed base. Delete/Backspace removes socketed Runes. [[docs/FOCUS_STORAGE_AND_SALES]] records current behavior and controls. **66 native cases pass**; 720p/1080p management captures inspected. Physical-controller feel and economy tuning remain owner-playtest work.
+
+## 2026-09-11 - Faster Forge equipping and upgrades
+
+Enter/A equips directly and retains satchel focus; installed Runes upgrade in place using matching satchel copies, including lower-tier pairs. Manual placement jumps to sockets; Home/R3 switches regions. [[docs/FORGE_QUICK_ACTIONS]] records current controls and transaction rules. **62 native cases pass** and the 720p upgrade preview is inspected. Owner feedback accepted clarity while identifying excessive input travel; revised interaction feel still needs owner/physical-controller playtesting.
+
+## 2026-09-11 - Prepare the Crucible aligned with Forge
+
+Native setup now uses quiet portrait cards, PixelCode, aligned selectors and polished local tooltips. Dropdowns have exclusive input priority, per-option hover/focus descriptions and full Blueprint paging. **59 native cases pass**; setup and popup captures inspected at 720p/1080p. [[docs/SETUP_COMPOSITION_IMPLEMENTATION]] records controls and evidence. Physical-controller feel and owner review remain pending.
+
+## 2026-09-11 - Approved Forge composition implemented
+
+Native Build/Shop views, horizontal tiered sockets, compact inventory, Rune/payload inspector, merge comparisons and spatial navigation are integrated. [[docs/FORGE_COMPOSITION_IMPLEMENTATION]] is the current Forge reference. **55 native cases pass**; native 720p/1080p payload, Shop, merge and twelve-slot renders inspected. Owner approved the mockups and implementation; fresh native playtest and physical-controller feel remain unverified. Earlier mockup-only entries below are historical.
+
+## 2026-09-10 - Forge composition mockups ready
+
+[[docs/FORGE_COMPOSITION_MOCKUPS]] contains four review states at 720p/1080p: Build, twelve-slot nested payload, socket merge, and Shop. PixelCode and existing Focus art are reused. Mockup render/navigation checks pass; native harness rerun passes 50 cases. No game source changed. Owner review and runtime integration remain pending; this supersedes the earlier “mockups next” queue below.
+
+## 2026-09-10 - Forge visual research; redesign pending
+
+The owner rejected the Forge's appearance after the sprite/font passes. [[docs/FORGE_UI_REFERENCE_RESEARCH]] compares visually inspected Noita, Brotato and Vampire Survivors screens with the current Forge. Next: composition mockups before further UI implementation. PixelCode, socket-only merging, tiers and payload access remain requirements. Research only; existing runtime and previous test evidence unchanged. Render correctness does not imply visual acceptance.
+
+## 2026-09-10 - PixelCode font
+
+PixelCode regular and bold are now bundled from the installed system fonts and used across the UI. Forge copy was shortened for its monospace metrics. 50 native cases pass; PixelCode Forge captures inspected. See [[docs/ART_ASSET_PIPELINE]].
+
+## Latest - Sprite-based Forge skin
+
+The Forge now uses an actual generated brass/iron nine-slice atlas for panels, buttons, sockets and selected states. Merge and payload interactions are preserved. **50 native cases pass**; 720p/1080p captures inspected. Asset, prompt and renderer details: [[docs/FORGE_SPRITE_SKIN]].
+
+
+## Latest - Forge workbench redesign
+
+Socket-only merging, visible Tier I-IV labels/pips, merge-target highlights, before/after placement preview and connected payload cards are implemented. The owner reported gameplay playtesting satisfactory; the redesigned Forge needs fresh usability feedback. **49 native cases pass**; 720p installed and 1080p merge renders inspected. Current behavior: [[docs/FORGE_WORKBENCH]]. Earlier 47-case/44-case records below preserve prior milestones.
+
+
+## Latest maintenance - Shatter crash and pixel UI
+
+Fixed the reported Shatter floating-text crash at its event producer and the central label boundary. Audited recent runtime changes and added actual effect-render regressions for Shatter and all eight starters. Redesigned shared UI surfaces, resource bars and Forge Rune cards for the pixel-art direction. **47 named cases pass**; inspected Forge/combat at 720p and setup at 1080p. Current evidence and limitations: [[docs/PIXEL_UI_AND_RENDER_AUDIT]]. The 44-case record below is the preceding foundation milestone.
+
+
 ## Vault location
 
 The canonical Obsidian vault is `projectroot/obsidian`. Open that directory in Obsidian; the parent project root is reserved for the Love2D runtime and lightweight routing files.
 
-## Priority design rebuild
+## Current priority - playable arena foundation v2
 
-[[docs/BOUNDED_EXPEDITION_REBUILD|Bounded-expedition gameplay rebuild]] is the highest-priority gameplay document. It records the accepted three-weather-front run spine, untimed shelters, four attack families, four core elements, rank/rarity proposal, landmark options, economy proposal, and deterministic graph → climate → cellular automata → WFC generation pipeline.
+The user authorized the complete recommended work order. It is implemented: **36 shared Runes, seven Foci, eight revised Weavers**, familiar names, safe basic spells, explicit Field/Dangerous behavior, scoped programs, finite helpers, paid Echo, transactional group editing and updated shop tuning. [[docs/ARENA_FOUNDATION_IMPLEMENTATION]] records selections and outcomes; [[docs/ARENA_SPELL_RULES_V2]] is the current executable language/roster reference.
 
-No runtime rebuild has started. The executable coverage below describes the legacy prototype and remains useful as implementation evidence, but the old GDD and production milestones are not targets where they conflict with the priority rebuild.
+**Verification:** native harness passes 44 named cases (14 integrity, 10 preserved expedition, 20 foundation), plus built-in assertions. All seven Focus roles have two purpose-built automated comparisons. Forge, setup, combat and Field/helper renders are inspected. Physical-controller testing, the six-person vocabulary study and multi-run balance evaluation remain unrun; this is a playable baseline, not a final balance claim.
+
+New checkpoints use `arena-v2.lua`; historical `run.lua` is preserved without conversion. Profile progression remains shared. Expedition stays shelved. Earlier research and audit quantities below retain historical scope where superseded by v2.
+
+## Shelved expedition experiment
+
+[[docs/EXPEDITION_PROTOTYPE_V0_1|Expedition prototype v0.1]] and [[docs/BOUNDED_EXPEDITION_REBUILD]] are preserved historical plans, not the active queue. Their four-Focus and restricted-formula/rank fixtures do not govern the arena. Stage B–D development is shelved.
+
+**Stage A is now playable alongside the legacy prototype.** Open **Expedition Prototype** from the title (P / gamepad Y). It has three authored sector loops, 180-second field clocks, 15-second evacuation, safe boss introduction, three placeholder wardens, two paused shelters, sector closure, death/results, and a separate versioned checkpoint. The legacy coverage farther below remains useful evidence but does not describe the new expedition's build/content systems.
+
+Stage A uses one automatic placeholder Needle and reused sprites/tiles. Field traversal has no enemy pressure or material hazards yet. Weather is a seeded forecast and timed window only; biome colors and branch markers are visual fixtures. Shops, four-family builds, XP/Aether rewards, landmark effects, and CA/WFC generation are not implemented in the expedition.
 
 **2026-09-09 run-integrity maintenance:** Death and run rewards are idempotent; triggered kills award once; burn/Acid ticks expire; every earned Insight is queued before a Forge/result transition; wave totals count once; Masterwork bonuses survive recompilation. Version-2 checkpoints distinguish Forge saves from start-of-Surge saves and restore RNG, materials, map interaction state, and the saved build/resources. Forge edits, offers, locks, and transactional undo/redo persist. Test Chamber and automated verification no longer write real run/progression data. This fixes the legacy prototype without starting the expedition rebuild.
 
@@ -28,7 +93,7 @@ Cinderweave now runs as a playable Love2D game under an accepted staged pixel-ar
 
 ## Milestone
 
-**Gameplay rebuild planning** — settle the bounded-expedition prototype contract before replacing runtime systems. Staged pixel-art production is paused until the new gameplay foundation identifies which assets and surfaces remain relevant.
+**Arena foundation v2 implemented and verified at prototype scope.** See the current reference above. Expedition Stage A retains its prior skeleton evidence. Art production and human balance validation remain separate work.
 
 ## Verified executable coverage
 
@@ -60,15 +125,15 @@ Cinderweave now runs as a playable Love2D game under an accepted staged pixel-ar
 - Player and routine-enemy cutouts flip from actual horizontal travel and retain their last facing while idle or moving vertically.
 - Native-resolution, high-DPI-aware window rendering: virtual coordinates preserve the 1280 × 720 layout while text, shapes, lines, and sprites are rasterized directly at the actual framebuffer resolution.
 - Mechanically explicit contextual help across setup, combat HUD, Forge, Salvage Market, Codex, settings, title actions, and Insight choices, including exact Focus roles/passives/pairings, formula order, range, costs, resource rates, targeting rules, and purchase outcomes.
-- All ten current Focus passives listed by the runtime are wired and described without chassis/compiler terminology. Runtime-facing Weaver and Masterwork copy reports only executable behavior.
+- All seven current Focus roles listed by the runtime are wired and described without chassis/compiler terminology. Runtime-facing Weaver and Masterwork copy reports only executable behavior.
 
 ## Content counts in executable
 
 | Content | Current | GDD 1.0 target | Status |
 |---|---:|---:|---|
 | Weavers | 8 | 8 | Complete count |
-| Focus chassis | 10 | 10 | Complete count |
-| Rune definitions | 33 | 72 | Representative breadth |
+| Active Foci | 7 | 10 historical | Selected v2 lineup; three historical entries held |
+| Active Runes | 36 | 72 historical | Selected v2 pool plus free End Group marker |
 | Principles | 6 | 24 | Representative breadth |
 | Masterworks | 5 | 24 | Representative breadth |
 | Arenas | 3 | 3 | Complete count; procedural variants are basic |
@@ -80,6 +145,8 @@ Cinderweave now runs as a playable Love2D game under an accepted staged pixel-ar
 
 ## Verification
 
+**Stage A PASS — 2026-09-09:** 10 native expedition regression cases plus all 14 legacy run-integrity cases pass. A deterministic movement bot completes the actual three-front timers and auto-shot boss fights in 791.65 simulated active seconds (about 13.2 minutes). Six rendering captures were inspected: title, expedition setup, traversal, boss, shelter, and result. Controller menu callbacks are tested; a physical controller playthrough and human balance/performance studies remain unrun. See [[docs/TESTING]].
+
 Latest automated result: **PASS** on 2026-09-09 through LÖVE 11.5, including 14 focused run-integrity regression cases with isolated in-memory saves. Title and normal-Forge rendering checks also passed on 2026-09-09; this is not a new full-run balance or dense-world visual pass.
 
 Latest Focus render smoke test: **PASS** on 2026-08-04 for the combat orbit and HUD. The earlier title, settings, setup, Forge, tooltip, VFX, alternate-world, boss, and native-resolution captures remain valid for their unaffected surfaces.
@@ -87,6 +154,8 @@ Latest Focus render smoke test: **PASS** on 2026-08-04 for the combat orbit and 
 See [[docs/TESTING]].
 
 ## Known limitations
+
+- Expedition Continue rolls back to the front-start snapshot or restores the shelter. `expedition.lua` is separate from legacy `run.lua`; terminal results write a non-resumable record. Failed writes block departure/title/normal application quit and expose retry feedback. Abrupt process termination or disk interruption is not crash-safe recovery. Skeleton format has its own version; incompatible saves are rejected instead of migrated.
 
 - Mid-combat Continue intentionally restarts the saved Surge from its original checkpoint; it does not resume the exact combat frame or retain rewards earned after that checkpoint. Legacy untagged saves cannot identify whether combat had finished, so they conservatively restart their recorded Surge. Historical duplicated ledger values cannot be reconstructed. Disk-interruption recovery and general save-schema migrations remain future work.
 
@@ -110,6 +179,8 @@ See [[docs/TESTING]].
 
 ## Discussion boundary
 
+The expedition subset is now answered under delegated authority: `EXP-01`–`EXP-12` in [[open-questions/OPEN_QUESTIONS]]. The historical audit below does not reopen those v0.1 decisions; unrelated production questions retain their existing status.
+
 The first workbook review found 35 entries marked Answered and 72 still Unanswered. Clear answers and explicit `Use project judgment` responses now authorize their documented production work; dependencies and deferrals remain gated. The executable has not yet been changed to match this answer batch, so conflicting prototype values remain fixtures until implemented and verified. See [[open-questions/OPEN_QUESTIONS#Answer audit and implementation readiness — 2026-08-05]]. No supporting attachment files were present at review time.
 
 ## Next art milestone
@@ -121,6 +192,4 @@ Crucible Foundry is the first arena vertical slice after the character and rende
 
 ## Next gameplay milestone
 
-Resolve the open items in [[docs/BOUNDED_EXPEDITION_REBUILD#Open decisions for the next discussion]], then approve a minimal prototype slice. The immediate decisions are elemental affinities across attack families, rarity acquisition and promotion, the first three major landmarks, shelter purchasing power, recovery rules, chapter duration, route locking, and the first two biomes/three weather patterns.
-
-The preceding art and old-GDD implementation milestones are paused, not deleted. Resume or replace them only after the rebuild prototype establishes which runtime and content foundations remain useful.
+Run the human prediction, Focus preference and balance sessions in [[docs/ARENA_FOUNDATION_IMPLEMENTATION]]. Tune the implemented baseline using measured outcomes. Do not resume the expedition redesign by default. Preserve v2 save isolation and run-integrity tests.

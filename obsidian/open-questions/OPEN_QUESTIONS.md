@@ -1,7 +1,7 @@
 ---
 type: decision-workbook
 status: partially-answered
-updated: 2026-08-17
+updated: 2026-09-10
 tags:
   - open-questions
   - decisions
@@ -11,8 +11,56 @@ tags:
 
 # Cinderweave open-question workbook
 
+## Arena direction and research — 2026-09-10
+
+**2026-09-11 satchel upgrades:** The owner requested explicit bulk merging and clarified that individual one-tier upgrades must remain available for parallel builds. [[docs/SATCHEL_UPGRADES]] implements both. This supersedes the earlier installed-target-only merge restriction, without introducing automatic merging on purchase.
+
+**2026-09-11 Focus management:** The owner explicitly authorized implementation of the proposed six-equipped/two-reserve system, Forge swaps/sales and keyboard socket removal. [[docs/FOCUS_STORAGE_AND_SALES]] records the result. Resale at 50% is initial implementation tuning; human balance remains unverified. Unrelated questions stay open.
+
+**2026-09-11 Forge direction:** The owner accepted the composition mockups and explicitly authorized implementation, then requested continuation after the usage cutoff. [[docs/FORGE_COMPOSITION_IMPLEMENTATION]] records the completed native layout. This resolves the mockup review gate only; native owner playtesting and unrelated open decisions remain separate.
+
+| ID | Status | Decision / open work |
+|---|---|---|
+| ARENA-01 | Answered by user | Prioritize the current fixed arena, different environments and bosses; shelve continued expedition redesign. |
+| ARENA-02 | Answered by user | Rune complexity: **Deep Noita-style programming and experimentation**. This does not approve every proposed grammar rule. |
+| ARENA-03 | Delegated selection implemented | Eight personal rules selected after Focus/Rune integration; see [[docs/ARENA_SPELL_RULES_V2]]. Human preference testing pending. |
+| ARENA-04 | Delegated selection implemented | Full-tree upfront costs, scoped groups, bounded events/helpers, separate v2 checkpoint namespace. |
+| ARENA-05 | Delegated selection implemented | 36 shared Runes, I-IV numeric damage/support ranks, seven Foci with 6-12 sockets. |
+| ARENA-06 | Answered by user; implemented | Basic spells safe; optional high-risk self-damage. Mixed-source safety and explicit Dangerous Field tested. |
+| ARENA-07 | Delegated selection implemented | Familiar seven elements and seven useful Focus roles; plain names. Human vocabulary validation pending. |
+| ARENA-08 | Explicit user authorization | "Proceed and do all of the recommended work order", then "Continue all of the recommended work order because it got cut off" authorizes the scoped selections and implementation above. These are delegated baseline decisions, not individually authored owner answers or final balance approval. |
+
+[[docs/ARENA_FOUNDATION_IMPLEMENTATION]] records outcomes and remaining human work. These selected arena rules supersede conflicting historical CHAR/FORM details only within the implemented slice. Unrelated open questions remain open.
+
 > [!IMPORTANT]
-> New gameplay-foundation decisions are currently routed through [[docs/BOUNDED_EXPEDITION_REBUILD#Open decisions for the next discussion]]. The workbook below remains the historical inbox for the legacy design until accepted rebuild decisions are migrated or obsolete questions are explicitly retired.
+> The active direction is now the fixed arena with deep Rune programming. `EXP-01` through `EXP-12` preserve delegated answers for the shelved expedition only; they do not restrict arena formulas or content. The delegated arena foundation selections above supersede proposal-only gates within this slice. Historical owner answers remain preserved.
+
+## Expedition v0.1 delegated decisions — 2026-09-09
+
+**Authority:** The user asked Codex to lock the smallest playable expedition version and document the decisions on their behalf, informed by Brotato, Vampire Survivors, and Noita. These are Codex's selected design answers under that explicit delegation, not verbatim personal answers from the user. Every row is **Answered for v0.1**; executable coverage is partial and tracked separately in [[docs/IMPLEMENTATION_MATRIX]]. Exact mechanics, numbers, tests, and rationale live in [[docs/EXPEDITION_PROTOTYPE_V0_1]]; evidence is in [[docs/EXPEDITION_REFERENCE_RESEARCH]].
+
+**Subsequent Stage A implementation — 2026-09-09:** EXP-06 cadence, EXP-07 sector routing, the boss-recovery portion of EXP-05, and the skeleton checkpoint subset of EXP-11 now run and pass dedicated tests. EXP-12 has a fixed authored map and seeded weather order; seeded content sockets and procedural terrain are not built. EXP-09 has a neutral test Weaver and controller menus but only one placeholder weapon. None of this marks the broader build, economy, weather/material or content answers fully implemented.
+
+| ID | Question | Selected answer | Historical scope affected |
+|---|---|---|---|
+| EXP-01 | Can non-Elemental families have affinities? | Yes, one replacing affinity, half dedicated-Elemental buildup per equivalent base damage; no direct field creation | Formula/weapon affinity questions; no arbitrary trigger expansion |
+| EXP-02 | Is rarity found, promoted, or both? | Both; Common/Rare/Epic only; deterministic boss quality; scarce Seals; ranks 1–5 via rank-1 duplicates or paid investment | Rank/rarity/merge/shop rules for the slice |
+| EXP-03 | Which three major landmarks? | Upgrade Kiln, Weather Beacon, Sluice Works; once each, 45-second exposed commitments | CORE-08, WORLD-04; Catalyst Wells beyond these templates remain later work |
+| EXP-04 | How much should a shelter buy? | Target 80–100 earned Aether; two investments and a small action, with a useful 40-Aether poor-route fallback | Shelter economy; exact budget/examples in contract |
+| EXP-05 | What recovery is allowed? | Vitality persists; first two bosses restore 15% max; one 20-Aether/25%-max repair per shelter; no waiting recovery/full refill | Recovery and paused-state behavior |
+| EXP-06 | How long is each chapter? | 180 active seconds including 60 severe, 15-second evacuation, 2-second boss intro; boss target 60–90 seconds; ~13–15 active minutes | Legacy twelve-Surge cadence superseded for expeditions |
+| EXP-07 | Are branches locked? | Revisit branches within a sector; close previous sector when departing shelter; warn about forfeited opportunities | CORE-09, WORLD-03; ring expansion is outside this slice |
+| EXP-08 | Which biomes/weather/interactions? | Grassland/Snowfield; all three seeded Rainstorm/Heatwave/Cold Snap fronts; six bounded reactions, traversable ice | CORE-05/07, WORLD-01/02/05; broader material roster deferred |
+| EXP-09 | What is the minimum combat/UX roster? | One neutral test Weaver, four Focus slots/chassis, five enemy roles, three boss kits; controller focus UI; inspectable formulas | CORE-02, CHAR roster, UX-01/02, META-10/11; no final roster or 1.0 UI settlement |
+| EXP-10 | How do XP and persistence interact? | Separate XP/Aether as already requested; three capped Insights/front; no XP→currency/Ward conversion or permanent power rewards | CORE-03/04, META-01/12; full meta economy deferred |
+| EXP-11 | How does saving work? | Separate versioned expedition namespace; front-start rollback, shelter transaction persistence, no legacy migration; terminal death | META-08, TECH-04; exact-frame replay/cloud recovery remain later work |
+| EXP-12 | Must full procedural generation ship first? | No; authored graph plus seeded content sockets first; full CA/WFC only after v0.1 evidence | WORLD-06; retains accepted future multi-stage generation direction |
+
+### Scope of remaining questions
+
+The old 35-answered/72-unanswered audit below is a dated historical count, not a current blocker count. Linked legacy entries can remain Unanswered for final production while their v0.1 subset is answered above. Their original text is intentionally preserved. Unlisted narrative, final roster, launch platforms, business model, localization, online features, broad accessibility, and post-launch questions are not resolved by this delegation.
+
+Remaining v0.1 uncertainties are evidence tasks: route completion cost, income distribution, mandatory healing, family viability, reaction readability, and measured performance. Apply the contract's tests and record tuning changes; do not reopen all eight owner questions before building the skeleton.
 
 This is the single canonical inbox for unresolved Cinderweave decisions. It combines the original GDD Section 43 questions with every material clarification currently discoverable in the codebase, GDD, status, implementation matrix, production standards, and known limitations.
 
@@ -164,6 +212,8 @@ These ten questions originated in GDD Section 43. Current executable values are 
 - **Attachments:**
 
 ## CORE-07 — Player reaction damage
+
+**2026-09-10 superseding direction:** The user selected basic spells safe with optional high-risk self-damage (`ARENA-06`). The historical 20%/45% values below remain executable fixtures, not the target for ordinary player spells. See [[docs/FOCUS_RUNE_FOUNDATION_RESEARCH]].
 
 - **Status:** answered
 - **Question:** What player-owned reaction damage preserves consequence without producing unfair-feeling self-deaths?

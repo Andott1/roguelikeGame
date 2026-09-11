@@ -1,8 +1,8 @@
 ---
 type: priority-design-rebuild
-status: discussion-active
-priority: highest
-updated: 2026-08-17
+status: shelved
+priority: shelved
+updated: 2026-09-10
 tags:
   - design
   - rebuild
@@ -12,8 +12,12 @@ tags:
 
 # Priority design rebuild — bounded expedition
 
+> [!WARNING]
+> **Shelved as of 2026-09-10.** The user selected the fixed-arena game and deep Rune programming. This document preserves the earlier expedition contract and implementation history; references below to locked scope, future direction or next stages are historical. Stage A remains executable, but Stages B–D are not the active queue. Expedition formula, rank and Focus limits do not govern [[ARENA_WEAVER_RUNE_PROPOSAL]]. See [[../STATUS]] for current authority.
+
+
 > [!IMPORTANT]
-> This is the priority gameplay-planning document. Where it conflicts with the existing game design specification, implementation matrix, or executable, this document describes the intended rebuild direction. The current runtime remains a legacy prototype reference until a smaller prototype contract is accepted and implemented.
+> This document defines the broad rebuild direction. **[[EXPEDITION_PROTOTYPE_V0_1]] is the locked first-playable contract and overrides the provisional scope and numbers below for v0.1.** Stage A is now playable alongside the legacy prototype; build/economy, environment effects, and full validation remain pending. See [[IMPLEMENTATION_MATRIX]] for executable coverage.
 
 ## Purpose
 
@@ -31,6 +35,7 @@ This is not an unbounded open world. Each run uses one generated expedition map 
 ## Decision language
 
 - **Accepted** — direct user direction; safe to use as a design constraint.
+- **Locked for v0.1** — delegated design choice recorded in [[EXPEDITION_PROTOTYPE_V0_1]]; actionable design, not verified runtime behavior or a permanent 1.0 commitment.
 - **Provisional** — recommended starting value; discuss and tune before implementation.
 - **Open** — requires an explicit decision or prototype evidence.
 
@@ -307,7 +312,7 @@ The smallest useful prototype should contain:
 
 This prototype should answer whether route choice, weather interaction, and build growth reinforce one another before expanding content or rebuilding presentation.
 
-### Recommended prototype defaults
+### Historical recommended defaults — superseded for v0.1
 
 - **Biomes:** Grassland and Snowfield. Their contrast makes Cold naturally strong in snow, while Heat creates meltwater and Grassland can shift between wet/conductive and dry/flammable states.
 - **Weather:** Rainstorm, Heatwave, and Cold Snap. Use all three once per prototype run in a seed-determined order. Later seeds may use weighted repetition only after each weather type is individually proven.
@@ -318,7 +323,7 @@ This prototype should answer whether route choice, weather interaction, and buil
 - **Recovery:** health persists. Each boss grants a modest fixed recovery and each shelter offers one capped paid recovery; there is no free full heal.
 - **Routes:** branches are initially revisitable. Weather, enemy pressure, and opportunity cost discourage full clearing; hard route locks can be tested later only if backtracking dominates optimal play.
 
-## Open decisions for the next discussion
+## Original decision questions — resolved for v0.1
 
 1. Can Projectile, Melee, and Engineering weapons roll limited elemental affinities?
 2. Is rarity intrinsic to a found weapon, promotable during the run, or both?
@@ -329,9 +334,11 @@ This prototype should answer whether route choice, weather interaction, and buil
 7. Does choosing a route ever lock the unchosen branch, or can it be revisited at a time/opportunity cost?
 8. Which two biomes and three weather patterns best prove the environment system with the least content?
 
+All eight questions are now answered under delegated authority in [[EXPEDITION_PROTOTYPE_V0_1]] and `EXP-01` through `EXP-08` in [[../open-questions/OPEN_QUESTIONS]]. In order: limited single affinities; found and promotable rarity; Kiln/Beacon/Sluice; 80–100 income supporting two investments plus one small action; persistent health with capped recovery; 180-second fields; revisitable local branches with sector closure on departure; Grassland/Snowfield and Rainstorm/Heatwave/Cold Snap. Original wording is preserved for traceability, not as an active gate.
+
 ## Implementation boundary
 
-No runtime rebuild is authorized by this discussion record alone. First accept the prototype's content boundary, rank/rarity acquisition rules, landmark subset, and chapter timing. Then update the implementation matrix with a new rebuild slice before replacing legacy systems.
+The prototype design boundary is locked under the user's 2026-09-09 delegation. The subsequent authored-skeleton request implemented Stage A; [[IMPLEMENTATION_MATRIX]] tracks this separately from the remaining work. Next is Stage B build/economy and enemy pressure. Full graph/climate/CA/WFC generation remains later work; Stage A uses a fixed authored graph and seeded weather forecast, with seeded content sockets still to follow.
 
 ## Research basis
 

@@ -1,6 +1,6 @@
 ---
 type: decision-log
-updated: 2026-08-17
+updated: 2026-09-10
 tags:
   - decisions
   - source-of-truth
@@ -8,7 +8,72 @@ tags:
 
 # Decision log
 
+## 2026-09-10 - Socket-only merging and visible payload
+
+User requested that merging happen on an installed socket, that Rune tiers remain visible, and that payload preview return; then authorized the Forge redesign. Remove automatic satchel merging, keep distinct copies until explicit socket merge, retain transactional undo, expose tiers and connected preview cards. [[FORGE_WORKBENCH]] records implemented behavior and validation.
+
+
+## 2026-09-10 - Delegated arena foundation selections
+
+User authorization: "Proceed and do all of the recommended work order" and continuation after interruption. Implemented the choices in [[ARENA_SPELL_RULES_V2]]. Use familiar names and simple component jobs; keep programming depth in composition. Choose seven elements with separate target effects and explicit Field placement; immunity is no longer required. Keep seven mechanically distinguishable Foci and replace Mirror's narrow discount with a paid Echo. Select eight cross-Focus personal rules after proving components. Whole-tree prepayment and finite limits make nested programs inspectable and bounded; separate checkpoints avoid silently reinterpreting saves. Hold Coil/Maw/Orrery and Every Sixth/Rupture out of new loot. Keep deeper refund/wrap mechanics outside this baseline.
+
+These are selected implementation decisions under delegation, not fabricated user-by-user answers. Automated fixtures prove behavior and boundedness, not enjoyment or commercial balance. Next evidence is the human worksheet in [[ARENA_FOUNDATION_IMPLEMENTATION]].
+
+
 ## Accepted constraints
+
+### 2026-09-10 — Settle Foci and Runes first; basic spells safe
+
+- **User direction:** Pause Weaver selection; overhaul the Focus/Rune vocabulary and usefulness first. Names and individual mechanics should be simple and familiar; combinations retain depth.
+- **Explicit hazard answer:** “Basic spells safe; optional high-risk self-damage.” This supersedes percentage-based self-damage as the target for ordinary player spells. Enemy/neutral hazards are not covered by that protection.
+- **Evidence:** [[FOCUS_RUNE_FOUNDATION_RESEARCH]] audits Acid/Fire deposits, existing 20%/45% owned-field damage, coarse material ownership and Mirror's Logic-only discount; compares primary reference descriptions and developer accounts.
+- **Not selected:** Seven elemental jobs, seven Focus candidates, Field separation details, renames/cuts, Overload roster and migration. These remain discussion proposals.
+- **Superseded recommendations:** The prior 40-Rune target and Mara/Sen/Vey-first sequence. Orra's immunity-only advantage must be reconsidered after selecting the foundations.
+- **Implementation:** Documentation only; no runtime behavior or prior verification results changed.
+
+
+### 2026-09-10 — Return priority to arena; preserve deep Rune programming
+
+- **User direction:** The current fixed arena with environmental and boss variation is the preferred first-game scope. Focus on Weavers, Runes/Foci and upgrades instead of continuing the expedition redesign.
+- **Explicit complexity answer:** “Deep Noita-style programming and experimentation.” Reduced world scope does not authorize reducing the language to simple attachments.
+- **Effect on earlier decisions:** Expedition Stage A and its tests remain preserved; further expedition stages are shelved. Its restricted formula, four-Focus and rank/rarity fixtures are expedition-scoped historical decisions.
+- **Research delivered:** [[WEAVER_RUNE_RESEARCH]] and [[ARENA_WEAVER_RUNE_PROPOSAL]] distinguish reference evidence, executable audit and original recommendations.
+- **Not decided:** Individual Weaver rules/names/loadouts, 40-Rune candidate pool, exact v2 grammar/cost/capacity rules, launch roster and tuning. No runtime changes or human playtest claims accompany this update.
+- **Recommended next experiment:** Scoped parser proof, then Mara/Sen/Vey starter-swap comparisons after selecting the proposed rules.
+
+
+### 2026-09-09 — Implement the authored expedition skeleton as Stage A
+
+- **Authority:** User explicitly requested implementation after the v0.1 contract was locked.
+- **Decision:** Add a separately selectable expedition with its own state machine, authored corridor graph, fixed-step clock, three placeholder boss gates, paused shelters, results and versioned save namespace. Reuse the current renderer/assets rather than coupling the new run to legacy Surge/Forge transitions.
+- **Scope:** Stage A uses one automatic Needle, repeated authored sector topology, visual biome palettes and forecast-only weather. It grants no XP, Aether or account progression. These are explicit skeleton fixtures, not replacements for the four-family and environment contract in Stages B/C.
+- **Integrity:** Commit the next front checkpoint before departure; restore exact shelter state or the original front snapshot; terminal records prevent normal Continue after death/victory. A failed save blocks departure/title/normal quit and exposes retry feedback. Crash-safe disk writes remain outside this implementation.
+- **Evidence:** Ten expedition regression cases, all fourteen legacy integrity cases and the native harness pass. The route bot completes three real timers and boss fights in 791.65 simulated active seconds. Six render states were inspected. Physical controller, human balance and performance studies remain pending.
+- **Next:** Stage B build/economy and enemy pressure, preserving these transition and save invariants. See [[TESTING]] and [[IMPLEMENTATION_MATRIX]].
+
+### 2026-09-09 — Lock expedition prototype v0.1 under delegated authority
+
+- **Authority:** The user explicitly asked Codex to select and document the smallest playable expedition rebuild, including decisions previously left for the owner. Decisions are delegated and scoped to v0.1; they are not claimed as the user's individual personal selections.
+- **Decision:** [[EXPEDITION_PROTOTYPE_V0_1]] is the controlling first-playable contract. [[EXPEDITION_REFERENCE_RESEARCH]] records first-party evidence and explicitly distinguishes our chosen numbers from reference-game facts. `EXP-01` through `EXP-12` in [[../open-questions/OPEN_QUESTIONS]] are answered for v0.1, not implemented.
+- **Reason:** A testable loop with few independent variables is needed before adding generation complexity or production content. The references inform combat/build rhythm, investment growth, and material experimentation; they do not prescribe a universal economy or run length.
+
+| Decision | Reason / tradeoff | Consequence |
+|---|---|---|
+| EXP-01: one limited affinity across families | Cross-family synergy without losing dedicated terrain control | Non-Elemental buildup is bounded; no direct field creation |
+| EXP-02: found/promotable Common–Epic, ranks 1–5 | Show reward quality and reliable investment with two shops | Guaranteed boss quality; scarce Seals; no Legendary/Mythic or same-rank doubling tree |
+| EXP-03: Kiln, Beacon, Sluice | Test build, forecast, and terrain decisions with three reusable sites | 45-second commitments replace the broader 60–120-second major-site proposal |
+| EXP-04: 80–100 target income and explicit services | Two worthwhile purchases and a smaller choice; poor runs remain actionable | Arithmetic examples and ledger caps become tuning fixtures |
+| EXP-05: persistent health and capped recovery | Keep risk meaningful while avoiding automatic recovery failure | 15% boss heal; optional paid 25% repair; no paused regeneration |
+| EXP-06: 180-second fields | Shorten iteration while retaining escalation and weather | About 13–15 active minutes, deterministic evacuation, no boss timer kill |
+| EXP-07: local revisits, departure closes old sector | Preserve route agency and stop cross-chapter cleanup/farming | Warn before departure; required route never needs an affinity |
+| EXP-08: two palettes, three patterns, six reactions | Establish readable causal interactions with bounded simulation | No per-pixel destruction; accepted non-solid ice retained |
+| EXP-09: one Weaver/four slots/four chassis | Reduce roster and UI variables before balancing synergies | Deliberate v0.1 departure from legacy six-Focus breadth |
+| EXP-10: split XP/currency; no permanent power | Honor CORE-03 and measure run balance without account strength | Three Insights per front; no XP conversion; result records only |
+| EXP-11: isolated front/shelter checkpoints | Carry forward integrity fixes without migrating incompatible runs | Explicit rollback policy and once-only accounting acceptance gates |
+| EXP-12: authored graph before full generation | Validate travel and landmarks before topology variation | CA/WFC stays in the future pipeline; v0.1 accepts seeded content sockets |
+
+- **Scope boundary:** This task edits documentation only. [[IMPLEMENTATION_MATRIX]] lists stages A–D as not started. Existing art/audio and legacy systems are reusable evidence, not proof of rebuild coverage. The broader design and unlisted owner questions remain preserved.
+- **Next step:** Implement the authored run skeleton when proceeding with runtime work; validate the complete loop before adding the build economy, environment opportunities, and later generation stages. No repeated decision approval is needed for the questions resolved here.
 
 ### 2026-08-17 — Bounded-expedition rebuild becomes the priority design track
 

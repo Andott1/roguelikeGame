@@ -2,6 +2,9 @@ local C = require("src.config")
 local U = require("src.util")
 
 local UI = {}
+local NineSlice=require("src.ui_nine_slice")
+local forgeGlyphs=require("src.forge_glyphs")
+local RuneIcons=require("src.rune_icons")
 
 local runeClassColors = {
   form=C.colors.brassLight,
@@ -22,6 +25,7 @@ UI.skinQuads={}
 function UI.setSkin(texture)
   UI.skinTexture=texture
   UI.skinQuads={}
+  UI.skinAtlas=NineSlice.load("game_assets/ui/forge-nine-slice-v1.png")
 end
 
 function UI.beginFrame(x,y)
@@ -49,68 +53,50 @@ function UI.setColor(color, alpha)
   love.graphics.setColor(color[1], color[2], color[3], (color[4] or 1) * (alpha or 1))
 end
 
-local function texturedRect(x,y,w,h,alpha,tint)
-  if not UI.skinTexture or w<=0 or h<=0 then return false end
-  local iw,ih=UI.skinTexture:getDimensions()
-  local key=math.floor(w).."x"..math.floor(h)..":"..(math.floor(x)%97)..":"..(math.floor(y)%89)
-  local quad=UI.skinQuads[key]
-  if not quad then
-    local qx=math.floor(x*1.7)%iw
-    local qy=math.floor(y*1.3)%ih
-    quad=love.graphics.newQuad(qx,qy,math.floor(w),math.floor(h),iw,ih)
-    UI.skinQuads[key]=quad
+-- Opaque, grid-aligned surfaces keep spell information clear of world texture.
+local function texturedRect() return false end
+local function rect(x,y,w,h,color)
+  UI.setColor(color);love.graphics.rectangle("fill",math.floor(x),math.floor(y),math.floor(w),math.floor(h))
+end
+local function frame(x,y,w,h,color)
+  rect(x,y,w,2,color);rect(x,y+h-2,w,2,color)
+  rect(x,y,2,h,color);rect(x+w-2,y,2,h,color)
+end
+
+function UI.nineSlice(style,x,y,w,h,border,alpha)
+  return NineSlice.draw(UI.skinAtlas,style,x,y,w,h,border,alpha)
+end
+
+function UI.panel(x,y,w,h,title,active)
+  rect(x+4,y+4,w,h,{0.015,0.02,0.025,0.85})
+  if not UI.nineSlice("panel",x,y,w,h,18) then
+  rect(x,y,w,h,{0.055,0.075,0.085,1})
+  frame(x,y,w,h,active and {0.19,0.43,0.43,1} or {0.23,0.29,0.31,1})
+  rect(x+2,y+2,w-4,2,{0.32,0.38,0.39,0.4})
   end
-  local c=tint or {1,1,1,1}
-  love.graphics.setColor(c[1],c[2],c[3],alpha or 1)
-  love.graphics.draw(UI.skinTexture,quad,x,y)
-  return true
-end
-
-local function rivets(x,y,w,h,color,alpha)
-  UI.setColor(color or C.colors.brassLight,alpha or 0.6)
-  love.graphics.circle("fill",x+7,y+7,1.7)
-  love.graphics.circle("fill",x+w-7,y+7,1.7)
-  love.graphics.circle("fill",x+7,y+h-7,1.7)
-  love.graphics.circle("fill",x+w-7,y+h-7,1.7)
-end
-
-function UI.panel(x, y, w, h, title, active)
-  UI.setColor({0,0,0,0.60}); love.graphics.rectangle("fill",x+5,y+7,w,h,9,9)
-  UI.setColor(active and C.colors.panel2 or C.colors.panel)
-  love.graphics.rectangle("fill", x, y, w, h, 7, 7)
-  texturedRect(x+2,y+2,w-4,h-4,active and 0.34 or 0.25,active and {0.72,0.82,0.82,1} or {0.68,0.70,0.68,1})
-  UI.setColor(C.colors.background,0.92); love.graphics.setLineWidth(5); love.graphics.rectangle("line",x+2,y+2,w-4,h-4,7,7)
-  UI.setColor(active and C.colors.teal or C.colors.brass, active and 0.9 or 0.65)
-  love.graphics.setLineWidth(active and 3 or 2)
-  love.graphics.rectangle("line", x, y, w, h, 7, 7)
-  UI.setColor(active and C.colors.cyan or C.colors.brassLight,active and 0.30 or 0.20)
-  love.graphics.setLineWidth(1); love.graphics.rectangle("line",x+5,y+5,w-10,h-10,5,5)
-  rivets(x,y,w,h,active and C.colors.teal or C.colors.brassLight,0.65)
   if title then
-    UI.setColor(C.colors.background,0.74); love.graphics.rectangle("fill",x+8,y+5,w-16,25,4,4)
-    UI.setColor(active and C.colors.teal or C.colors.brass,0.85); love.graphics.rectangle("fill",x+9,y+29,w-18,2,1,1)
-    UI.setColor(C.colors.text)
-    love.graphics.print(title, x+12, y+8)
+    if not UI.skinAtlas then rect(x+2,y+4,w-4,28,{0.08,0.12,0.14,1}) end
+    rect(x+10,y+11,3,12,active and C.colors.teal or C.colors.brassLight)
+    UI.setColor(C.colors.text);love.graphics.print(title,x+20,y+8)
   end
 end
 
-function UI.button(id, x, y, w, h, label, enabled, registry, accent, tooltip)
-  local hovered = UI.isHovered(x,y,w,h)
-  local color = accent or C.colors.brass
-  UI.setColor({0,0,0,0.48}); love.graphics.rectangle("fill",x+3,y+4,w,h,6,6)
-  UI.setColor(C.colors.panel2, enabled == false and 0.38 or 1); love.graphics.rectangle("fill", x, y, w, h, 5, 5)
-  texturedRect(x+2,y+2,w-4,h-4,enabled==false and 0.12 or (hovered and 0.42 or 0.26),hovered and color or {0.68,0.72,0.70,1})
-  if hovered and enabled~=false then UI.setColor(color,0.16); love.graphics.rectangle("fill",x+2,y+2,w-4,h-4,4,4) end
-  UI.setColor(C.colors.background,0.85); love.graphics.setLineWidth(4); love.graphics.rectangle("line",x+1,y+1,w-2,h-2,5,5)
-  UI.setColor(color, enabled == false and 0.25 or (hovered and 1 or 0.76)); love.graphics.setLineWidth(2); love.graphics.rectangle("line", x, y, w, h, 5, 5)
-  UI.setColor(color,enabled==false and 0.2 or (hovered and 1 or 0.65)); love.graphics.rectangle("fill",x+4,y+h-4,w-8,2,1,1)
-  if w>=44 and h>=28 then rivets(x,y,w,h,color,enabled==false and 0.18 or 0.48) end
-  UI.setColor(C.colors.text, enabled == false and 0.35 or 1)
-  local font = love.graphics.getFont()
-  love.graphics.setColor(0,0,0,enabled==false and 0.1 or 0.65); love.graphics.printf(label,x+1,y+1+(h-font:getHeight())/2,w,"center")
-  UI.setColor(C.colors.text, enabled == false and 0.35 or 1)
-  love.graphics.printf(label, x, y + (h-font:getHeight())/2, w, "center")
-  if registry then registry[id] = {x=x,y=y,w=w,h=h,enabled=enabled~=false} end
+function UI.button(id,x,y,w,h,label,enabled,registry,accent,tooltip)
+  local hovered=UI.isHovered(x,y,w,h);local available=enabled~=false
+  local color=accent or {0.34,0.43,0.45,1}
+  rect(x+2,y+3,w,h,{0.015,0.02,0.025,0.8})
+  local inset=id:match("^socket:") or id:match("^inventory:")
+  local style=(available and (hovered or accent) and inset) and "selected" or (inset and "socket" or "button")
+  if not UI.nineSlice(style,x,y,w,h,inset and 10 or 8,available and 1 or 0.45) then
+  rect(x,y,w,h,available and (hovered and {0.14,0.23,0.25,1} or {0.09,0.13,0.15,1}) or {0.055,0.07,0.08,1})
+  frame(x,y,w,h,available and color or {0.15,0.19,0.20,1})
+  end
+  if available and (hovered or accent) then rect(x+4,y+4,3,h-8,color) end
+  local padding=w<45 and 3 or 8
+  local font=love.graphics.getFont();local _,lines=font:getWrap(label,w-padding*2)
+  UI.setColor(C.colors.text,available and 1 or 0.42)
+  love.graphics.printf(label,x+padding,math.floor(y+(h-#lines*font:getHeight())/2),w-padding*2,"center")
+  if registry then registry[id]={x=x,y=y,w=w,h=h,enabled=available} end
   if hovered and tooltip then
     if type(tooltip)=="table" then UI.queueTooltip(x,y,w,h,tooltip.title,tooltip.body,tooltip.width)
     else UI.queueTooltip(x,y,w,h,label,tooltip) end
@@ -118,15 +104,12 @@ function UI.button(id, x, y, w, h, label, enabled, registry, accent, tooltip)
   return hovered
 end
 
-function UI.bar(x, y, w, h, value, maxValue, color, back)
-  UI.setColor({0,0,0,0.65}); love.graphics.rectangle("fill",x-2,y-2,w+4,h+4,h/3,h/3)
-  UI.setColor(back or {0.03,0.03,0.03,0.8})
-  love.graphics.rectangle("fill", x, y, w, h, h/3, h/3)
-  local ratio = maxValue > 0 and U.clamp(value/maxValue,0,1) or 0
-  UI.setColor(color)
-  love.graphics.rectangle("fill", x+2, y+2, math.max(0,(w-4)*ratio), h-4, h/3, h/3)
-  UI.setColor(C.colors.text,0.18); love.graphics.rectangle("fill",x+4,y+3,math.max(0,(w-8)*ratio),math.max(1,(h-6)*0.28),h/4,h/4)
-  UI.setColor(C.colors.brassLight,0.42); love.graphics.setLineWidth(1); love.graphics.rectangle("line",x,y,w,h,h/3,h/3)
+function UI.bar(x,y,w,h,value,maxValue,color,back)
+  rect(x-2,y-2,w+4,h+4,{0.01,0.02,0.025,1})
+  rect(x,y,w,h,back or {0.12,0.17,0.18,1})
+  local ratio=maxValue>0 and U.clamp(value/maxValue,0,1) or 0
+  local fill=math.floor((w-4)*ratio)
+  if fill>0 then rect(x+2,y+2,fill,h-4,color);rect(x+2,y+2,fill,2,{1,1,1,0.18}) end
 end
 
 function UI.wrap(text, x, y, width, color, align)
@@ -145,11 +128,11 @@ end
 function UI.runeClassChip(x,y,w,h,class,label,active)
   local color=UI.runeClassColor(class)
   UI.setColor(active and color or C.colors.panel2,active and 0.30 or 1)
-  love.graphics.rectangle("fill",x,y,w,h,4,4)
+  love.graphics.rectangle("fill",x,y,w,h)
   texturedRect(x+1,y+1,w-2,h-2,active and 0.34 or 0.20,active and color or {0.7,0.72,0.70,1})
   UI.setColor(color,active and 1 or 0.72)
   love.graphics.setLineWidth(active and 2 or 1)
-  love.graphics.rectangle("line",x,y,w,h,4,4)
+  love.graphics.rectangle("line",x,y,w,h)
   UI.setColor(C.colors.text,active and 1 or 0.82)
   love.graphics.printf(label or UI.runeClassCode(class),x,y+(h-love.graphics.getFont():getHeight())/2,w,"center")
 end
@@ -177,6 +160,12 @@ local function drawRuneSymbol(rune,cx,cy,r)
     drawArrow(cx-r,cy,cx+r,cy,r*0.38); love.graphics.line(cx-r*0.85,cy-r*0.36,cx+r*0.65,cy-r*0.36)
   elseif key=="familiar" then
     love.graphics.circle("line",cx,cy,r); love.graphics.circle("fill",cx-r*0.62,cy+r*0.35,r*0.25); love.graphics.circle("fill",cx,cy,r*0.20)
+  elseif key=="wind" then
+    for i=-1,1 do drawArrow(cx-r,cy+i*r*0.55,cx+r,cy+i*r*0.55,r*0.28) end
+  elseif key=="field" then
+    love.graphics.rectangle("line",cx-r,cy-r,r*2,r*2);love.graphics.line(cx-r,cy,cx+r,cy);love.graphics.line(cx,cy-r,cx,cy+r)
+  elseif key=="dangerous" then
+    love.graphics.polygon("line",cx,cy-r,cx+r,cy+r,cx-r,cy+r);love.graphics.line(cx,cy-r*0.35,cx,cy+r*0.30);love.graphics.points(cx,cy+r*0.65)
   elseif key=="ember" then
     love.graphics.polygon("fill",cx,cy-r,cx+r*0.66,cy+r*0.18,cx+r*0.18,cy+r,cx-r*0.58,cy+r*0.32)
   elseif key=="frost" then
@@ -208,8 +197,8 @@ local function drawRuneSymbol(rune,cx,cy,r)
   elseif key=="spiral" then
     love.graphics.arc("line","open",cx,cy,r*0.38,0,math.pi*1.65); love.graphics.arc("line","open",cx,cy,r*0.82,math.pi*0.15,math.pi*1.72)
   elseif rune.class=="logic" then
-    local labels={on_hit="H",on_kill="K",on_expire="X",["repeat"]="R",if_wet="W",every_sixth="6",on_overload="O"}
-    love.graphics.rectangle("line",cx-r,cy-r,r*2,r*2,3,3)
+    local labels={on_hit="H",on_kill="K",on_expire="X",["repeat"]="R",if_wet="W",every_sixth="6",on_overload="O",double_cast="2",delay="D",end_group="]"}
+    love.graphics.rectangle("line",cx-r,cy-r,r*2,r*2)
     love.graphics.printf(labels[key] or "L",cx-r,cy-love.graphics.getFont():getHeight()/2,r*2,"center")
   elseif key=="ward" then
     love.graphics.polygon("line",cx,cy-r,cx+r*0.78,cy-r*0.55,cx+r*0.62,cy+r*0.48,cx,cy+r,cx-r*0.62,cy+r*0.48,cx-r*0.78,cy-r*0.55)
@@ -228,21 +217,38 @@ local function drawRuneSymbol(rune,cx,cy,r)
   end
 end
 
+-- Unframed symbols for the compact Forge cells; other screens retain their skin.
+function UI.runeGlyph(rune,x,y,size)
+  if RuneIcons.draw(rune,x,y,size) then return end
+  UI.setColor(rune.color or UI.runeClassColor(rune.class))
+  local pixels=forgeGlyphs[rune.name]
+  if pixels then
+    local scale=math.max(1,math.floor(size/32));x=math.floor(x+(size-32*scale)/2);y=math.floor(y+(size-32*scale)/2)
+    for i=1,#pixels,3 do love.graphics.rectangle("fill",x+pixels[i]*scale,y+pixels[i+1]*scale,pixels[i+2]*scale,scale) end
+    return
+  end
+  drawRuneSymbol(rune,x+size/2,y+size/2,size*0.39)
+end
+
 function UI.iconRune(rune, x, y, size, rank, selected)
   local classColor=UI.runeClassColor(rune.class)
+  if not UI.nineSlice(selected and "selected" or "socket",x,y,size,size,5) then
   UI.setColor(selected and classColor or C.colors.panel2,selected and 0.32 or 1)
-  love.graphics.rectangle("fill", x, y, size, size, 5, 5)
+  love.graphics.rectangle("fill", x, y, size, size)
   texturedRect(x+2,y+2,size-4,size-4,selected and 0.42 or 0.25,selected and classColor or {0.72,0.74,0.70,1})
   UI.setColor(classColor)
   love.graphics.setLineWidth(selected and 3 or 2)
-  love.graphics.rectangle("line", x, y, size, size, 5, 5)
+  love.graphics.rectangle("line", x, y, size, size)
+  end
   UI.setColor(rune.color or classColor)
   local cx, cy, r = x+size/2, y+size/2, size*0.21
-  drawRuneSymbol(rune,cx,cy,r)
+  if not RuneIcons.draw(rune,x+size*.15,y+size*.15,size*.7) then drawRuneSymbol(rune,cx,cy,r) end
+  if size>=32 then
   UI.setColor(classColor)
-  love.graphics.rectangle("fill",x+3,y+3,12,12,3,3)
+  love.graphics.rectangle("fill",x+3,y+3,12,12)
   UI.setColor(C.colors.background)
   love.graphics.printf(UI.runeClassCode(rune.class),x+3,y+1,12,"center")
+  end
   if rank then
     for i=1,4 do
       UI.setColor(i<=rank and classColor or C.colors.background,i<=rank and 1 or 0.75)

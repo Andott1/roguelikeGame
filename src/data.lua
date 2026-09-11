@@ -140,4 +140,32 @@ D.contracts = {
   {id="collect_aether", name="Clean Sweep", desc="Collect 500 Aether in one run.", stat="aetherCollected", goal=500, reward=4},
 }
 
+-- Stage A fixtures. These do not replace legacy arena or combat definitions.
+D.expedition = {
+  rulesVersion="0.1.0", skeletonVersion=1,
+  fieldDuration=180, transitionDuration=15, introDuration=2,
+  speed=180, radius=12, maxHP=100, maxWard=25,
+  weather={"Rainstorm","Heatwave","Cold Snap"},
+  sectors={
+    {name="Grassland Approach",biome="grass",offset=0,boss="First Gate Warden",hp=1440},
+    {name="Snowfield Crossing",biome="snow",offset=6400,boss="Second Gate Warden",hp=1560},
+    {name="Thawline Terminus",biome="thaw",offset=12800,boss="Expedition Warden",hp=1680},
+  },
+  map={width=6272,height=3584,spawn={x=256,y=1800},
+    arena={x=5632,y=1504,w=640,h=592},entry={x=5856,y=1800},boss={x=6040,y=1800},
+    -- Two independently revisitable opportunity loops join the main route.
+    floors={
+      {x=128,y=1704,w=5696,h=192},
+      {x=1024,y=256,w=192,h=1640},{x=1024,y=256,w=3456,h=192},{x=4288,y=256,w=192,h=1640},
+      {x=1920,y=1704,w=192,h=1728},{x=1920,y=3240,w=3264,h=192},{x=4992,y=1704,w=192,h=1728},
+      {x=5632,y=1504,w=640,h=592},
+    },
+    sites={{x=2752,y=352,label="UPPER BRANCH"},{x=3520,y=3336,label="LOWER BRANCH"}},
+  },
+  placeholder={damage=12,cooldown=0.5,range=440,shotSpeed=650,
+    attackInterval=2.8,warning=1.1,blastRadius=66,damageToPlayer=12},
+}
+
+require("src.foundation_data")(D, C)
+
 return D
