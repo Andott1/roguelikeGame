@@ -1,13 +1,17 @@
 ---
 type: design-research
 updated: 2026-09-09
-status: reference-synthesis
+status: historical-experiment
 tags:
   - research
   - rebuild
 ---
 
 # Expedition reference research — 2026-09-09
+
+> [!WARNING]
+> **Historical idea — not current design authority (owner clarification, 2026-09-12).** The game is pursuing simple Brotato-style arena survival. Expedition phases, weather traversal, shelters and rebuild gates below preserve exploratory history only; do not implement them as the current roadmap. Existing Stage A code/tests remain an experiment. Current authority: [[ARENA_SIMPLIFICATION]] and [[ARENA_SPELL_RULES_V2]].
+
 
 > [!NOTE]
 > Historical research for the expedition, shelved on 2026-09-10. The active arena research is [[WEAVER_RUNE_RESEARCH]], with proposed designs in [[ARENA_WEAVER_RUNE_PROPOSAL]]. The adaptations below remain expedition-scoped.

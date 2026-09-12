@@ -1,3 +1,4 @@
+local HealthArmorHUD = require("src.health_armor_hud")
 local C = require("src.config")
 local U = require("src.util")
 local Data = require("src.data")
@@ -47,7 +48,7 @@ function Combat.new(game, run)
     game=game, run=run, materials=Materials.new(), enemies={}, projectiles={}, enemyProjectiles={}, pickups={}, telegraphs={}, particles={}, floaters={},
     spawnClock=0, bossClock=0, elapsed=0, timeLeft=0, overtime=0, boss=nil, bossSpawned=false, active=true, stats={kills=0,damage=0,reactions={},surgeOverloads=0},
     shake=0, shakeClock=0, hitShakeCooldown=0, flash=0, flashColor=C.colors.text, ring=1,
-    map=run.arena=="foundry" and FoundryMap or nil,
+    map=run.arena=="foundry" and FoundryMap.new() or nil,
   }, Combat)
   if self.map and self.map.resetInteractive then self.map:resetInteractive() end
   self.materials:seed(run.arena)
@@ -969,7 +970,7 @@ function Combat:combatBurst(effect,x,y,size,duration,rotation,enemy)
 end
 
 function Combat:worldCameraTransform()
-  local scale=self.map and (self.map.viewportScale or 1) or 0.5
+  local scale=self.map and (self.map.viewportScale or 1) or 1
   local viewportWidth=self.map and self.map.viewportWidth or C.worldViewportWidth
   local viewportHeight=self.map and self.map.viewportHeight or C.worldViewportHeight
   local worldWidth=self.map and self.map.logicalWidth or C.virtualWidth
@@ -1021,9 +1022,8 @@ function Combat:drawWorld()
   love.graphics.push()
   love.graphics.translate(cameraX,cameraY)
   love.graphics.scale(cameraScale,cameraScale)
-  local tiled=self.run.arena=="foundry" and self.map and self.map:drawTileset(self.game.assets)
-  local illustrated=not tiled and self.game.assets and (self.run.arena=="foundry" and self.game.assets:drawFoundryMap(0,0,C.virtualWidth,C.virtualHeight,1) or self.game.assets:drawArena(self.run.arena,-6,-6,C.virtualWidth+12,C.virtualHeight+12,1))
-  UI.setColor(arena.colors[2],tiled and 0.05 or illustrated and 0.10 or 0.65)
+  local illustrated=self.game.assets and self.game.assets:drawArena(self.run.arena,0,0,C.virtualWidth,C.virtualHeight,1)
+  UI.setColor(arena.colors[2],illustrated and 0.10 or 0.65)
   local left,top,right,bottom=self:arenaBounds()
   love.graphics.rectangle("fill",left,top,right-left,bottom-top,18,18)
   UI.setColor(C.colors.brass,illustrated and 0.42 or 0.25)
@@ -1081,8 +1081,15 @@ function Combat:drawArenaAmbience()
   end
 end
 
+-- Preserve the established on-screen art size without changing camera or combat geometry.
+function Combat:spriteScale()
+  local _,_,cameraScale=self:worldCameraTransform()
+  return 0.5/cameraScale
+end
+
 function Combat:drawPlayer()
   local p=self.run.player
+  local spriteScale=self:spriteScale()
   local motion=p.animMove or 0
   local phase=p.animClock or 0
   local stride=math.abs(math.sin(phase))
@@ -1095,7 +1102,7 @@ function Combat:drawPlayer()
   UI.setColor(C.colors.background,0.72)
   love.graphics.ellipse("fill",p.x,p.y+p.radius+5,p.radius*(1.35+stride*motion*0.12),p.radius*0.62)
   if self.game.assets then self.game.assets:drawFieldStatus("player",p.x,p.y+7,62,-self.elapsed*0.15,0.34) end
-  local drawn=self.game.assets and self.game.assets:drawWeaver(self.run.weaver,p.x,p.y+p.radius+15-bob,78,p.invuln>0 and 0.82 or 1,(p.facing or 1)<0,scaleX,scaleY,rotation)
+  local drawn=self.game.assets and self.game.assets:drawWeaver(self.run.weaver,p.x,p.y+(p.radius+15-bob)*spriteScale,78*spriteScale,p.invuln>0 and 0.82 or 1,(p.facing or 1)<0,scaleX,scaleY,rotation)
   if not drawn then
     UI.setColor(Data.weavers[self.run.weaver].color)
     love.graphics.circle("fill",p.x,p.y,p.radius)
@@ -1104,15 +1111,15 @@ function Combat:drawPlayer()
   end
   for i,focus in ipairs(self.run.foci) do
     local angle=self.elapsed*0.55+(i-1)*math.pi*2/math.max(1,#self.run.foci)
-    local r=34+((i-1)%2)*8
+    local r=(34+((i-1)%2)*8)*spriteScale
     local x,y=p.x+math.cos(angle)*r,p.y+math.sin(angle)*r
     local focusAlpha=focus.overload>0 and 0.35 or 1
     local readySoon=(focus.cooldown or 0)>0 and focus.cooldown<0.24 and focus.mana>=(focus.compiled and focus.compiled.mana or math.huge)
     if self.game.assets and (readySoon or (focus.castPulse or 0)>0) then
       local pulse=readySoon and (1-focus.cooldown/0.24) or focus.castPulse
-      self.game.assets:drawCombatEffect("focus_charge",x,y,34+pulse*20,-self.elapsed*2.2,pulse*0.42*(self.game.profile.settings.playerEffects or 0.72))
+      self.game.assets:drawCombatEffect("focus_charge",x,y,(34+pulse*20)*spriteScale,-self.elapsed*2.2,pulse*0.42*(self.game.profile.settings.playerEffects or 0.72))
     end
-    local focusDrawn=self.game.assets and self.game.assets:drawFocus(focus.id,x,y,25,focusAlpha,-angle*0.08,focus.castFrame)
+    local focusDrawn=self.game.assets and self.game.assets:drawFocus(focus.id,x,y,25*spriteScale,focusAlpha,-angle*0.08,focus.castFrame)
     if not focusDrawn then UI.setColor(Data.foci[focus.id].color,focusAlpha); love.graphics.circle("fill",x,y,6) end
   end
 end
@@ -1148,6 +1155,7 @@ function Combat:drawEnemyStatus(e)
 end
 
 function Combat:drawEnemies()
+  local spriteScale=self:spriteScale()
   for _,e in ipairs(self.enemies) do if e.hp>0 then
     if self.game.assets then
       if e.isBoss then
@@ -1181,10 +1189,10 @@ function Combat:drawEnemies()
       local rotation=math.sin(phase)*0.022
       if e.isBoss or self.game.assets.specialistBossIndex[e.id] then
         local size=e.isBoss and math.max(160,e.radius*2.9) or math.max(92,e.radius*6.4)
-        local anchorY=e.y+e.radius+(e.isBoss and 50 or 14)-bob
-        drawn=self.game.assets:drawSpecialistBoss(e.id,e.x,anchorY,size,1,(e.facing or 1)<0,scaleX,scaleY,rotation)
+        local anchorY=e.y+(e.radius+(e.isBoss and 50 or 14)-bob)*spriteScale
+        drawn=self.game.assets:drawSpecialistBoss(e.id,e.x,anchorY,size*spriteScale,1,(e.facing or 1)<0,scaleX,scaleY,rotation)
       else
-        drawn=self.game.assets:drawEnemy(e.id,e.x,e.y+e.radius+10-bob,math.max(50,e.radius*4.8),1,(e.facing or 1)<0,scaleX,scaleY,rotation)
+        drawn=self.game.assets:drawEnemy(e.id,e.x,e.y+(e.radius+10-bob)*spriteScale,math.max(50,e.radius*4.8)*spriteScale,1,(e.facing or 1)<0,scaleX,scaleY,rotation)
       end
     end
     if not drawn then self:drawEnemyShape(e) end
@@ -1283,12 +1291,22 @@ function Combat:drawHUD()
   local p=self.run.player
   local armor=p.stats.armor or 0
   local armorReduction=U.clamp(armor/(armor+100),0,0.65)
-  UI.panel(18,16,258,72)
-  UI.bar(32,32,190,18,p.hp,p.maxHp,C.colors.vitality)
-  UI.bar(32,58,190,12,p.ward,p.maxWard,C.colors.ward)
-  UI.setColor(C.colors.text); love.graphics.print(string.format("%d / %d",math.ceil(p.hp),p.maxHp),100,33)
-  UI.queueTooltip(18,16,258,38,"VITALITY",string.format("%d of %d. Reaching zero ends the run. Your %.0f Armor currently reduces each incoming hit by %.1f%% before Shield absorbs it; reduction is capped at 65%%.",math.ceil(p.hp),p.maxHp,armor,armorReduction*100),360)
-  UI.queueTooltip(18,52,258,36,"WARD",string.format("%d of %d. Shield absorbs Armor-reduced damage before Health. After 4 seconds without a hit it regenerates at 8 Shield per second; current recharge delay: %.1fs.",math.ceil(p.ward),p.maxWard,math.max(0,p.wardDelay or 0)),370)
+  local pixelHUD=HealthArmorHUD.ready()
+  if pixelHUD then HealthArmorHUD.drawValues(self.game,p) end
+  if not pixelHUD then
+    UI.panel(18,16,258,72)
+    UI.bar(32,32,190,18,p.hp,p.maxHp,C.colors.vitality)
+    UI.bar(32,58,190,12,p.ward,p.maxWard,C.colors.ward)
+    UI.setColor(C.colors.text);love.graphics.print(string.format("%d / %d",math.ceil(p.hp),p.maxHp),100,33)
+  end
+  local hx,hy,hw,hh=18,16,258,38
+  local ax,ay,aw,ah=18,52,258,36
+  if pixelHUD then
+    hx,hy,hw,hh=HealthArmorHUD.rect(self.game,16,28,160,20)
+    ax,ay,aw,ah=HealthArmorHUD.rect(self.game,16,48,160,20)
+  end
+  UI.queueTooltip(hx,hy,hw,hh,"HEALTH",string.format("%d of %d. Reaching zero ends the run. Your %.0f Armor currently reduces each incoming hit by %.1f%% before Shield absorbs it; reduction is capped at 65%%.",math.ceil(p.hp),p.maxHp,armor,armorReduction*100),360)
+  UI.queueTooltip(ax,ay,aw,ah,"ARMOR / SHIELD",string.format("%d of %d. Shield absorbs Armor-reduced damage before Health. After 4 seconds without a hit it regenerates at 8 Shield per second; current recharge delay: %.1fs.",math.ceil(p.ward),p.maxWard,math.max(0,p.wardDelay or 0)),370)
   UI.setColor(C.colors.text); love.graphics.printf("SURGE "..self.run.wave.." OF 12",C.virtualWidth/2-110,18,220,"center")
   UI.setColor(self.timeLeft<=10 and C.colors.danger or C.colors.brassLight); love.graphics.printf(U.formatTime(self.timeLeft),C.virtualWidth/2-80,43,160,"center")
   local timerDetail=self.boss and self.boss.hp>0 and self.timeLeft<=0 and string.format("The timer has expired, but %s is alive. Kill it before 60 seconds of overtime elapse or the Crucible collapses.",self.boss.data.name) or "When this reaches zero, the Surge ends after every pending Insight choice is resolved. On boss Surges, a living boss forces up to 60 seconds of overtime."
@@ -1331,7 +1349,9 @@ function Combat:drawHUD()
     end
     UI.setColor(C.colors.text); love.graphics.print(i,x-3,C.virtualHeight-67)
   end
-  UI.setColor(C.colors.muted); love.graphics.print("F1 help   Tab Focus detail   F10 skip Surge (prototype)",18,98)
+  local helpX,helpY=18,98
+  if pixelHUD then helpX,helpY=HealthArmorHUD.rect(self.game,16,84,0,0) end
+  UI.setColor(C.colors.muted);love.graphics.print("F1 help   Tab Focus detail   F10 skip Surge (prototype)",helpX,helpY)
 end
 
 require("src.spell_runtime")(Combat)

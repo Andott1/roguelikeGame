@@ -1,7 +1,7 @@
 ---
 type: decision-workbook
 status: partially-answered
-updated: 2026-09-10
+updated: 2026-09-12
 tags:
   - open-questions
   - decisions
@@ -10,6 +10,13 @@ tags:
 ---
 
 # Cinderweave open-question workbook
+
+## 2026-09-12 — Current arena direction
+
+The owner clarified that the expedition redesign was an idea, not the intended game. Cinderweave currently follows a simple **Brotato-style arena survival and between-wave build loop**, with the implemented simplified Focus/Rune vocabulary. The 36-Rune, seven-Focus, eight-Weaver arena v2 baseline remains current; this clarification does not replace its executable spell rules. Expedition documents and Stage A code are retained only as historical experiments, not a roadmap or a dependency.
+
+All three arenas use their original illustrated backgrounds with the same following 640 × 360 camera over the 1280 × 720 world. The owner clarified that Drowned Archive and Glass Garden must follow like Crucible Foundry. Character and orbiting Focus artwork matches the other arenas' screen size. The test-layout central damage rectangles, doors, consoles and interior collision are removed. Outer arena bounds and the wave loop remain. Old checkpoints cannot restore retired map fixtures. See [[docs/ARENA_SIMPLIFICATION]] for implementation and verification.
+
 
 ## Arena direction and research — 2026-09-10
 
@@ -56,11 +63,11 @@ tags:
 | EXP-11 | How does saving work? | Separate versioned expedition namespace; front-start rollback, shelter transaction persistence, no legacy migration; terminal death | META-08, TECH-04; exact-frame replay/cloud recovery remain later work |
 | EXP-12 | Must full procedural generation ship first? | No; authored graph plus seeded content sockets first; full CA/WFC only after v0.1 evidence | WORLD-06; retains accepted future multi-stage generation direction |
 
-### Scope of remaining questions
+### Historical expedition scope of remaining questions
 
 The old 35-answered/72-unanswered audit below is a dated historical count, not a current blocker count. Linked legacy entries can remain Unanswered for final production while their v0.1 subset is answered above. Their original text is intentionally preserved. Unlisted narrative, final roster, launch platforms, business model, localization, online features, broad accessibility, and post-launch questions are not resolved by this delegation.
 
-Remaining v0.1 uncertainties are evidence tasks: route completion cost, income distribution, mandatory healing, family viability, reaction readability, and measured performance. Apply the contract's tests and record tuning changes; do not reopen all eight owner questions before building the skeleton.
+Historical v0.1 uncertainties (not current work) were evidence tasks: route completion cost, income distribution, mandatory healing, family viability, reaction readability, and measured performance. This is retained context only; do not continue the expedition skeleton or its later stages under the current arena direction.
 
 This is the single canonical inbox for unresolved Cinderweave decisions. It combines the original GDD Section 43 questions with every material clarification currently discoverable in the codebase, GDD, status, implementation matrix, production standards, and known limitations.
 

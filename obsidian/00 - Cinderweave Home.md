@@ -51,8 +51,8 @@ The game is playable with keyboard/mouse and supports controller movement and op
 
 ## Current milestone
 
-Focus and Rune foundations now precede Weaver selection. Basic spells safe with optional high-risk self-damage is accepted direction, not executable behavior yet. [[docs/FOCUS_RUNE_FOUNDATION_RESEARCH]] replaces the earlier 40-Rune count and Weaver-first sequence with a smaller usefulness test and simpler names.
+The current game is a simple Brotato-style arena survival loop: fight waves, improve the build in Forge, and return to the arena. The expedition redesign was an exploratory idea and is not the roadmap.
 
-The **fixed-arena game is the active direction**, with deep Noita-style Rune programming retained. Current research recommends persistent Weaver rules and a shared language with scoped multicasts and nested payloads. The specific roster and parser designs are proposals, not executable features. See [[docs/WEAVER_RUNE_RESEARCH]] and [[docs/ARENA_WEAVER_RUNE_PROPOSAL]].
+Arena v2 is implemented: **36 Runes, seven Foci, eight Weavers**, familiar display names, safe basics and explicit Dangerous Fields. Read [[docs/ARENA_SPELL_RULES_V2]], [[docs/FOCUS_STORAGE_AND_SALES]] and [[docs/SATCHEL_UPGRADES]] for current mechanics.
 
-Expedition Stage A remains playable separately (title P / gamepad Y), but further expedition development is shelved. Existing test evidence remains in [[docs/TESTING]]. Staged pixel-art work and historical 1.0 content quantities remain pending; [[docs/IMPLEMENTATION_MATRIX]] distinguishes current coverage from proposals.
+[[docs/ARENA_SIMPLIFICATION]] records the first-arena correction: original Foundry background, retained following camera, matched sprite sizes and open interior. [[STATUS]] and [[docs/IMPLEMENTATION_MATRIX]] distinguish verified behavior from unfinished production targets. Expedition Stage A remains only as a historical executable experiment.

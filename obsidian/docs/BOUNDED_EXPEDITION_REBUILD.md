@@ -1,19 +1,21 @@
 ---
 type: priority-design-rebuild
-status: shelved
+status: historical-experiment
 priority: shelved
 updated: 2026-09-10
 tags:
   - design
   - rebuild
-  - source-of-truth
+  - historical
   - priority
 ---
 
-# Priority design rebuild — bounded expedition
+# Historical idea — bounded expedition
 
 > [!WARNING]
-> **Shelved as of 2026-09-10.** The user selected the fixed-arena game and deep Rune programming. This document preserves the earlier expedition contract and implementation history; references below to locked scope, future direction or next stages are historical. Stage A remains executable, but Stages B–D are not the active queue. Expedition formula, rank and Focus limits do not govern [[ARENA_WEAVER_RUNE_PROPOSAL]]. See [[../STATUS]] for current authority.
+> **Historical idea — not current design authority (owner clarification, 2026-09-12).** The game is pursuing simple Brotato-style arena survival. Expedition phases, weather traversal, shelters and rebuild gates below preserve exploratory history only; do not implement them as the current roadmap. Existing Stage A code/tests remain an experiment. Current authority: [[ARENA_SIMPLIFICATION]] and [[ARENA_SPELL_RULES_V2]].
+
+
 
 
 > [!IMPORTANT]

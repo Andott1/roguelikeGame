@@ -42,9 +42,11 @@ The intended result is handcrafted pixel art rather than a low-resolution filter
 | 2560 × 1440 | 4× | 2560 × 1440 |
 | 3840 × 2160 | 6× | 3840 × 2160 |
 
-The current executable still renders the 1280 × 720 virtual layout directly into the native framebuffer. The 640 × 360 world canvas is an accepted production target and must not be reported as implemented until the renderer, input mapping, screenshots, and supported-window behavior are verified.
+The runtime uses a 640 × 360 nearest-filtered world canvas with integer presentation and a separate native-resolution UI. The Foundry retains its following camera and original background under [[ARENA_SIMPLIFICATION]]. Broader device/performance validation remains unrun.
 
 ### Interface target
+
+Owner-authorized exception, 2026-09-12: the Health/Armor frame and nine-slice fills render in screen space on the internal 640 × 360 canvas for exact integer scaling. They remain fixed at (16,16) while the world camera moves. Tooltip text and other information UI remain native-resolution. See [[HEALTH_ARMOR_HUD]].
 
 - Render text, tooltips, Forge explanations, menus, settings, and fine resource information separately at native framebuffer resolution.
 - Do not enlarge the complete interface from the 640 × 360 world canvas.

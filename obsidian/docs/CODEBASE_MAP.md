@@ -1,12 +1,24 @@
 ---
 type: codebase-map
-updated: 2026-09-09
+updated: 2026-09-12
 tags:
   - architecture
   - source-of-truth
 ---
 
 # Codebase map
+
+## 2026-09-12 — Pixel health and armor HUD
+
+Integrated the owner-supplied `HealthBar.png`, `ArmorBar.png` and `HealthArmorFrame.png` from `game_assets/sprites/UI/`. Bars use nine source slices (6/1/6 pixels across, three 4px rows). For each positive integer percentage, repeat the middle column that many times between intact caps; 0% draws no fill. Fractional positive percentages round up so a living sliver remains visible. The frame overlays the fills at (16,16) on the internal 640 × 360 canvas, after the camera transform. Health uses frame-local (40,16) through (151,27); armor uses (40,36) through (151,47), inclusive. Armor artwork displays the existing rechargeable Ward/Shield resource, not the separate damage-reduction stat. Other UI remains native-resolution. Tooltips are mapped to the new geometry; old bars remain as missing-asset fallback.
+
+**73 native cases pass** (14 integrity + 10 historical expedition + 49 foundation). Pixel regressions cover 0/1/2/50/99/100%, unchanged source caps, widths, transparency and frame-over-fill layering. Full 720p and 1% 1080p captures were inspected; their HUD pixels were verified as exact 2×/3× blocks. See [[docs/HEALTH_ARMOR_HUD]].
+
+
+## Current arena correction — 2026-09-12
+
+[[ARENA_SIMPLIFICATION]] governs the simple arena direction. `src/foundry_map.lua` now contains only open-world geometry and the existing camera dimensions; former room walls, doors, consoles and damage rectangles are retired. Combat draws each original arena plate with the shared arena renderer; all three arenas use the following camera and matching character/Focus art size. Each combat owns its map state; checkpoint loading discards retired fixtures. Expedition modules below are historical experimental code, not the game's development roadmap.
+
 
 ## UI nine-slice renderer
 

@@ -1,13 +1,7 @@
 # Cinderweave
 
 > [!IMPORTANT]
-> Arena v2 update, 2026-09-10: the user delegated completion of the recommended work order. [[ARENA_FOUNDATION_IMPLEMENTATION]] records the selected subset and implementation evidence; [[ARENA_SPELL_RULES_V2]] controls current arena semantics. Proposal-only language, audit findings and old content counts below preserve their earlier scope. They do not override the new runtime contract.
-
-> [!IMPORTANT]
-> Latest design discussion: [[FOCUS_RUNE_FOUNDATION_RESEARCH]]. Focus/Rune foundations precede Weaver selection; basic spells safe with optional high-risk self-damage is accepted direction. The historical ordinary self-damage, content counts and names below are not finalized overhaul rules.
-
-> [!IMPORTANT]
-> The fixed-arena direction is current again as of 2026-09-10; expedition development is shelved. This GDD remains the arena baseline with historical, unfinalized production targets. [[WEAVER_RUNE_RESEARCH]] and [[ARENA_WEAVER_RUNE_PROPOSAL]] record the latest research and proposed changes. Specific roster and v2 grammar rules are not approved or implemented. [[FORMULA_LANGUAGE]] and [[IMPLEMENTATION_MATRIX]] distinguish current behavior from targets.
+> Current direction, 2026-09-12: simple Brotato-style arena survival with between-wave Forge building. The expedition redesign was an idea, not the intended game. [[ARENA_SIMPLIFICATION]] records the owner clarification and current Foundry presentation. [[ARENA_SPELL_RULES_V2]] governs the implemented 36 Runes, seven Foci and eight Weavers with simplified names. [[FOCUS_STORAGE_AND_SALES]] and [[SATCHEL_UPGRADES]] govern the latest Forge rules. Older production targets below are historical where they conflict with these references.
 
 > **Program the storm. Survive the fallout.**
 
@@ -704,7 +698,7 @@ Launch target: eight Weavers. Their narrative is limited to field notes, masks, 
 
 Each arena is a compact three-sector structure with authored modular collision, procedural deposits, marked reactive seams, Catalyst Wells, and multiple path loops. The current provisional schedule opens sectors after Surges 4 and 8. Expansion shatters the active wall shell and reveals additional prebuilt tile sectors at the same projection, source-pixel density, and camera scale, converting familiar ground into a larger routing problem.
 
-Production arenas use a true orthographic top-down square-grid kit rather than pseudo-isometric single-image plates. The assembled fixed-dimension world is larger than the 640 × 360 viewport. The current illustrated plates remain runtime fallbacks until their modular replacements pass verification.
+Current arena direction uses the existing illustrated backgrounds and simple interiors. Foundry retains the following 640 × 360 camera over a larger world. Modular room kits, shattering walls and traversal machinery described in earlier production plans are not current implementation requirements. See [[ARENA_SIMPLIFICATION]].
 
 ### 18.1 Crucible Foundry
 
@@ -1186,7 +1180,7 @@ The game should look handcrafted rather than like generic retro nostalgia. Pixel
 - Existing 1280 × 720 simulation/layout coordinates may map to the world canvas at exactly 0.5 during migration; gameplay ranges do not need to change with the renderer.
 - Final world positions for strict-grid subjects snap to whole internal pixels even when simulation remains subpixel.
 - 720p, 1080p, 1440p, and 4K present the world at exact 2×, 3×, 4×, and 6× scales.
-- The current direct-to-native framebuffer renderer remains executable until the 640 × 360 world path passes input, window, and dense-combat verification.
+- The runtime world uses a 640 × 360 nearest-filtered canvas plus separate native UI. Broad dense-combat/device performance verification remains pending.
 
 ### 31.2 Character
 

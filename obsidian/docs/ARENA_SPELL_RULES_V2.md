@@ -1,7 +1,7 @@
 # Arena spell rules v2
 
 > [!IMPORTANT]
-> Forge update: [[FORGE_WORKBENCH]] controls current editing behavior. Satchel copies stay separate; merge by dropping/selecting an identical same-tier copy onto an installed socket. Visible tiers and connected payload previews are implemented. This supersedes earlier automatic satchel fusion descriptions.
+> Current Forge rules: [[FORGE_COMPOSITION_IMPLEMENTATION]], [[FOCUS_STORAGE_AND_SALES]] and [[SATCHEL_UPGRADES]]. Purchases add separate copies; explicit socket upgrades, individual satchel upgrades and bulk satchel merges are available. Six Foci equip and two remain in reserve. [[ARENA_SIMPLIFICATION]] establishes the current simple arena direction.
 
 
 Implemented 2026-09-10 under the user's delegated instruction to complete the recommended work order. This is the current arena runtime reference. [[FORMULA_LANGUAGE]] preserves the earlier language. Selection rationale and remaining validation: [[ARENA_FOUNDATION_IMPLEMENTATION]]. Research: [[FOCUS_RUNE_FOUNDATION_RESEARCH]]. Values are a playable baseline, not proven final balance.

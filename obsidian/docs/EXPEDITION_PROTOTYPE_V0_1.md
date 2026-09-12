@@ -1,18 +1,20 @@
 ---
 type: prototype-contract
-status: shelved-stage-a-playable
+status: historical-experiment
 version: 0.1.0
 updated: 2026-09-10
 tags:
   - rebuild
-  - source-of-truth
+  - historical
   - decisions
 ---
 
 # Expedition prototype v0.1 — Weatherbound
 
 > [!WARNING]
-> **Shelved as of 2026-09-10.** The user selected the fixed-arena game and deep Rune programming. This document preserves the earlier expedition contract and implementation history; references below to locked scope, future direction or next stages are historical. Stage A remains executable, but Stages B–D are not the active queue. Expedition formula, rank and Focus limits do not govern [[ARENA_WEAVER_RUNE_PROPOSAL]]. See [[../STATUS]] for current authority.
+> **Historical idea — not current design authority (owner clarification, 2026-09-12).** The game is pursuing simple Brotato-style arena survival. Expedition phases, weather traversal, shelters and rebuild gates below preserve exploratory history only; do not implement them as the current roadmap. Existing Stage A code/tests remain an experiment. Current authority: [[ARENA_SIMPLIFICATION]] and [[ARENA_SPELL_RULES_V2]].
+
+
 
 
 ## Authority and purpose

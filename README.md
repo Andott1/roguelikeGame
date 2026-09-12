@@ -2,6 +2,8 @@
 
 This repository contains the playable Love2D implementation of **Cinderweave**. Ten pixel-art Foci now use 64 px base sprites and six-frame cast strips, while the current Weavers, enemies, specialists, bosses, environments, and effects retain the preceding illustrated pass during the staged pixel-art conversion. Bounded eased projectiles, attack/impact/aura effects, capped camera feedback, textured UI, layered synthesized music, and procedural fallbacks complete the current presentation. The dedicated Obsidian source-of-truth vault is stored in [`obsidian/`](<obsidian/00 - Cinderweave Home.md>).
 
+Current direction: simple Brotato-style arena survival with between-wave Forge building and the implemented simplified Focus/Rune names. The expedition redesign is historical exploration, not the roadmap. See [current arena direction](obsidian/docs/ARENA_SIMPLIFICATION.md).
+
 ## Play
 
 Love2D 11.5 is required. From this directory:
@@ -29,7 +31,7 @@ Open the `obsidian` directory—not the project root—as an Obsidian vault and 
 - [Research synthesis and source notes](obsidian/docs/RESEARCH_SYNTHESIS.md)
 - [Implementation matrix](obsidian/docs/IMPLEMENTATION_MATRIX.md)
 - [Codebase map](obsidian/docs/CODEBASE_MAP.md)
-- [Formula language and combat identities](obsidian/docs/FORMULA_LANGUAGE.md)
+- [Current Rune spell rules](obsidian/docs/ARENA_SPELL_RULES_V2.md)
 - [Testing and verification](obsidian/docs/TESTING.md)
 - [Runtime art asset pipeline](obsidian/docs/ART_ASSET_PIPELINE.md)
 - [Runtime audio system](obsidian/docs/AUDIO_SYSTEM.md)

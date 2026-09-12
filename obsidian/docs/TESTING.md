@@ -1,12 +1,38 @@
 ---
 type: test-record
-updated: 2026-09-09
+updated: 2026-09-12
 tags:
   - testing
   - verification
 ---
 
 # Testing and verification
+
+## 2026-09-12 — Native health and armor values
+
+Current health and rechargeable armor/shield values now render as native-resolution white PixelCode text with a one-screen-pixel dark shadow. Each label is centered on its actual filled bar width (including caps), with vertical centering and screen-pixel snapping after integer world scaling and letterbox offsets. Zero remains visible at the minimum-fill center; fractional resource values round up consistently with the existing HUD. Sprite bars remain on the internal canvas.
+
+**74 native cases pass** (14 integrity + 10 historical expedition + 50 foundation). New alignment checks cover 0/1/25/50/99/100 values at 720p, 1080p, 1600 × 900 and 1280 × 1024. Native 50% 720p plus 1% and full 1080p captures were inspected: `smoke-resource-values-half.png`, `smoke-resource-values-one.png`, `smoke-resource-values-full.png` (ignored local outputs). See [[docs/HEALTH_ARMOR_HUD]].
+
+
+## 2026-09-12 — Pixel health and armor HUD
+
+Integrated the owner-supplied `HealthBar.png`, `ArmorBar.png` and `HealthArmorFrame.png` from `game_assets/sprites/UI/`. Bars use nine source slices (6/1/6 pixels across, three 4px rows). For each positive integer percentage, repeat the middle column that many times between intact caps; 0% draws no fill. Fractional positive percentages round up so a living sliver remains visible. The frame overlays the fills at (16,16) on the internal 640 × 360 canvas, after the camera transform. Health uses frame-local (40,16) through (151,27); armor uses (40,36) through (151,47), inclusive. Armor artwork displays the existing rechargeable Ward/Shield resource, not the separate damage-reduction stat. Other UI remains native-resolution. Tooltips are mapped to the new geometry; old bars remain as missing-asset fallback.
+
+**73 native cases pass** (14 integrity + 10 historical expedition + 49 foundation). Pixel regressions cover 0/1/2/50/99/100%, unchanged source caps, widths, transparency and frame-over-fill layering. Full 720p and 1% 1080p captures were inspected; their HUD pixels were verified as exact 2×/3× blocks. See [[docs/HEALTH_ARMOR_HUD]].
+
+
+## 2026-09-12 — Following camera in all three arenas
+
+**72 named cases pass** (14 integrity + 10 historical expedition + 48 foundation), plus built-in assertions through native LÖVE 11.5. The regression first failed on Archive's old sprite/camera scale. All three arenas now pass center/movement offsets, world-edge clamping, pointer-to-world conversion and equal displayed sprite-size checks. Actual draw-size comparison was updated for the shared camera.
+
+Native smoke captures with the player at x=800 were inspected at 1280 × 720: `smoke-archive-camera.png` and `smoke-garden-camera.png` (ignored local outputs). Each shows its own background through the following camera, with the player centered despite being off the world's center. Reproduce with `CINDERWEAVE_SMOKE=1`, `CINDERWEAVE_SMOKE_ARENA=2` or `3`, `CINDERWEAVE_SMOKE_PLAYER_X=800`, and an output path in `CINDERWEAVE_SMOKE_OUTPUT`. Saves remain isolated in memory. Physical-controller feel and full-run performance are not established by these checks.
+
+## 2026-09-12 — Simple Foundry arena
+
+Native LÖVE 11.5 `CINDERWEAVE_TEST=1`: **71 named cases pass** (14 integrity + 10 historical expedition + 47 foundation), plus built-in assertions. Updated Foundry checks reject retired furnace/side-wall collision and vent metadata. The integrity checkpoint test verifies legacy map fixtures are discarded. The new foundation case checks horizontal traversal across former barriers, no test-vent damage, retained following-camera offsets, the original Foundry background path, and actual Weaver/Focus/enemy draw sizes relative to the other arenas.
+
+Native `CINDERWEAVE_SMOKE=1` completed successfully; `smoke-foundry-corrected.png` is an ignored local capture, visually inspected at 1280 × 720. Original Foundry plate, open center and matched sprite presentation are visible. Camera and movement boundaries have executable checks; physical-controller feel, owner visual acceptance and full-run performance remain unverified. See [[ARENA_SIMPLIFICATION]].
 
 ## 2026-09-11 - Cleanup verification
 

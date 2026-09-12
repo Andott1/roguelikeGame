@@ -105,14 +105,15 @@ test("combat checkpoint rolls back gains without skipping or healing",function()
   g.run.bank=999; g.run.seals=8; g.run.player.hp=12; g.run.stats.kills=88
   g.combat.timeLeft=12
   g.combat.materials:deposit(600,360,"acid",1,"enemy",20)
-  g.combat.map:interactAt(176,340,64)
+  g.checkpoint.map={interactables={{type="door",open=false}},hazards={{x=480,y=324,w=96,h=32}}}
   g.state="pause"; g:saveAndReturnToTitle(); eq(g.state,"title")
   g:continueRun()
   eq(g.state,"combat"); eq(g.run.wave,5); eq(g.combat.timeLeft,60)
   eq(g.run.bank,initial.run.bank); eq(g.run.seals,initial.run.seals)
   eq(g.run.player.hp,73); eq(g.run.player.ward,initial.run.player.ward)
   eq(g.run.stats.kills,initial.run.stats.kills)
-  eq(g.combat.map.interactables[1].open,initial.map.interactables[1].open)
+  eq(#g.combat.map.interactables,0,"Old checkpoint fixtures must not return")
+  eq(#g.combat.map.hazards,0,"Old checkpoint hazards must not return")
   near(love.math.random(),expectedRandom)
   local restored=g.combat.materials:getCell(600,360,false)
   local old=initial.materials.cells[g.combat.materials:index(30,18)]

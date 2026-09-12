@@ -94,10 +94,19 @@ function Game.new(args)
     self.smokeTimer=0;self.smokeFile="smoke-foundation.png"
   elseif os.getenv("CINDERWEAVE_SMOKE") == "1" then
     self.setup.weaver=3
-    self.setup.arena=1
+    self.setup.arena=U.clamp(math.floor(tonumber(os.getenv("CINDERWEAVE_SMOKE_ARENA")) or 1),1,3)
     self:newRun()
     self.run.wave=6
     self.combat:startWave(6)
+    self.run.player.x=U.clamp(tonumber(os.getenv("CINDERWEAVE_SMOKE_PLAYER_X")) or 640,180,1100)
+    local width=tonumber(os.getenv("CINDERWEAVE_SMOKE_WIDTH"))
+    if width then love.window.setMode(width,math.floor(width*9/16),{resizable=true});self:resize(love.graphics.getDimensions()) end
+    local percent=tonumber(os.getenv("CINDERWEAVE_SMOKE_HEALTH"))
+    if percent then
+      self.run.player.hp=self.run.player.maxHp*U.clamp(percent,0,100)/100
+      self.run.player.ward=self.run.player.maxWard*U.clamp(percent,0,100)/100
+      self.run.player.wardDelay=100;self.run.player.invuln=100
+    end
     self.smokeTimer=0
     self.smokeFile="smoke-combat.png"
   elseif os.getenv("CINDERWEAVE_SMOKE_FORGE") == "1" then
@@ -375,10 +384,8 @@ function Game:continueRun()
   self.run.foci=U.copy(snapshot.run.foci)
   self.combat:refreshFoci()
   if snapshot.materials then self.combat.materials=setmetatable(U.copy(snapshot.materials),Materials) end
-  if snapshot.map and self.combat.map then
-    self.combat.map.interactables=U.copy(snapshot.map.interactables)
-    self.combat.map.hazards=U.copy(snapshot.map.hazards)
-  end
+  -- Retired Foundry doors/vents in older checkpoints must never return.
+  if self.combat.map then self.combat.map:resetInteractive() end
   self.forge=nil
   self.state="combat"
   if snapshot.phase=="forge" then
@@ -676,6 +683,7 @@ function Game:drawWorldPass()
   love.graphics.push("all")
   if self.state=="expedition" then ExpeditionView.world(self.expedition) else self.combat:drawWorld() end
   love.graphics.pop()
+  if self.state~="expedition" then require("src.health_armor_hud").draw(self.run.player) end
   love.graphics.setCanvas()
   love.graphics.push("all")
   love.graphics.setColor(1,1,1,1)
@@ -994,7 +1002,7 @@ function Game:runSelfTests()
     assert(cast and #cast.quads==6 and cast.cellWidth==64 and cast.cellHeight==64,"Focus cast strip failed its 6 × 64px layout contract: "..id)
   end
   assert(self.assets.environmentReady and #self.assets.impacts.quads==8 and #self.assets.combatFeedback.quads==8 and #self.assets.materialFields.quads==8 and #self.assets.fieldStatus.quads==8 and #self.assets.foci.quads==10 and #self.assets.specialistsBosses.quads==8,"Environment, UI texture, Focus, specialist/boss, material, status, impact, or combat-feedback atlas failed to load")
-  assert(self.assets.arenas.foundryMap and FoundryMap.logicalWidth==1280 and FoundryMap.logicalHeight==720 and FoundryMap.viewportWidth==640 and FoundryMap.viewportHeight==360,"Large 1280x720 Crucible Foundry world or 640x360 viewport failed to load")
+  assert(self.assets.arenas.foundry and FoundryMap.logicalWidth==1280 and FoundryMap.logicalHeight==720 and FoundryMap.viewportWidth==640 and FoundryMap.viewportHeight==360,"Large 1280x720 Crucible Foundry world or 640x360 viewport failed to load")
   assert(FoundryMap.rooms.center.w>=960 and FoundryMap.rooms.center.h>=520,"Large Crucible Foundry center is not substantially larger")
   assert(self.audio.sounds.cast and self.audio.sounds.charge and self.audio.sounds.enemy_attack and self.audio.sounds.boss_slam and self.audio.sounds.reaction and self.audio.sounds.pickup,"Expanded sound-effect bank failed to synthesize")
   local score=self.audio:ensureMusic("foundry"); assert(score and score.bed and score.pulse and score.pressure and score.boss,"Layered background score failed to synthesize")
@@ -1113,24 +1121,13 @@ function Game:runSelfTests()
   assert(#self.run.inventory==inventoryBeforeSale and self.run.bank==bankBeforeSale+saleValue,"Selling a Satchel Rune did not remove it and credit the exact displayed Aether value")
   local saleSnapshot=table.remove(self.forge.undo); self.forge:restore(saleSnapshot,self.forge.redo)
   assert(#self.run.inventory==inventoryBeforeSale+1 and self.run.bank==bankBeforeSale,"Forge undo did not restore both the sold Rune and its Aether")
-     local foundry=FoundryMap
-   assert(foundry:isWalkable(640,360,12),"Foundry center should be walkable")
-   assert(not foundry:isWalkable(500,50,12),"Foundry furnace placement should be solid")
-   assert(not foundry:isWalkable(140,260,12),"Foundry pipe placement should be solid")
-   local blockedX,blockedY=foundry:resolveMovement(100,360,-100,360,12)
-   assert(blockedX==100 and blockedY==360,"Foundry outer movement boundary failed")
-   local clearX,clearY=foundry:resolveMovement(640,360,700,360,12)
-   assert(clearX==700 and clearY==360,"Foundry walkable movement was incorrectly blocked")
-   assert(#foundry.interactables>=4 and #foundry.hazards>=2,"Foundry interactive metadata is incomplete")
-   foundry:resetInteractive()
-   local doorMessage=foundry:interactAt(176,340,64)
-   assert(doorMessage and foundry.interactables[1].open,"Foundry door did not toggle open")
-   assert(foundry:isWalkable(176,340,12),"Open Foundry door remained blocked")
-   foundry:interactAt(176,340,64)
-   assert(not foundry.interactables[1].open,"Foundry door did not toggle closed")
-   local consoleMessage=foundry:interactAt(624,148,64)
-   assert(consoleMessage and foundry.interactables[3].powered,"Foundry console did not toggle powered state")
-   foundry:resetInteractive()self:startNextWave()
+  local foundry=FoundryMap
+  assert(foundry:isWalkable(500,50,12),"Foundry interior should not retain furnace collision")
+  assert(foundry:isWalkable(176,340,12) and foundry:isWalkable(1104,340,12),"Foundry side walls must be removed")
+  local blockedX,blockedY=foundry:resolveMovement(100,360,-100,360,12)
+  assert(blockedX==100 and blockedY==360,"Foundry outer movement boundary failed")
+  assert(#foundry.interactables==0 and #foundry.hazards==0,"Foundry test hazards and fixtures must be removed")
+  self:startNextWave()
   assert(self.state=="combat" and self.run.wave==completedWave+1,"Forge did not transition into the next Surge")
   Save.clearRun()
   require("tests.run_integrity").run()

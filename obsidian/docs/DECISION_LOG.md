@@ -1,12 +1,19 @@
 ---
 type: decision-log
-updated: 2026-09-10
+updated: 2026-09-12
 tags:
   - decisions
   - source-of-truth
 ---
 
 # Decision log
+
+## 2026-09-12 — Current arena direction
+
+The owner clarified that the expedition redesign was an idea, not the intended game. Cinderweave currently follows a simple **Brotato-style arena survival and between-wave build loop**, with the implemented simplified Focus/Rune vocabulary. The 36-Rune, seven-Focus, eight-Weaver arena v2 baseline remains current; this clarification does not replace its executable spell rules. Expedition documents and Stage A code are retained only as historical experiments, not a roadmap or a dependency.
+
+All three arenas use their original illustrated backgrounds with the same following 640 × 360 camera over the 1280 × 720 world. The owner clarified that Drowned Archive and Glass Garden must follow like Crucible Foundry. Character and orbiting Focus artwork matches the other arenas' screen size. The test-layout central damage rectangles, doors, consoles and interior collision are removed. Outer arena bounds and the wave loop remain. Old checkpoints cannot restore retired map fixtures. See [[ARENA_SIMPLIFICATION]] for implementation and verification.
+
 
 ## 2026-09-10 - Socket-only merging and visible payload
 

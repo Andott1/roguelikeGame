@@ -576,6 +576,104 @@ test("Every gameplay Rune has a transparent 48px icon with native rendering and 
   assert(not Icons.get(D.runes.end_group));UI.runeGlyph(D.runes.end_group,0,0,32)
 end)
 
+test("Foundry follows the player over an open plate with consistent sprite size",function()
+  local g=game();g.setup.arena=1;g:newRun();local c=g.combat;local p=g.run.player
+  local x,y,scale=c:worldCameraTransform();near(x,-320);near(y,-180);near(scale,1)
+  p.x=800;p.y=440;local nx,ny=c:worldCameraTransform();near(nx,-480);near(ny,-260)
+  near(c:spriteScale()*scale,0.5)
+  local left,top,right,bottom=c:arenaBounds()
+  assert(left<176 and right>1104 and top<100 and bottom>620)
+  for _,yy in ipairs({148,340,560}) do
+    local xx=left+12
+    while xx<right-16 do local nextX=c.map:resolveMovement(xx,yy,xx+4,yy,12);near(nextX,xx+4);xx=nextX end
+  end
+  c.materials=Materials.new();p.x=520;p.y=340;p.invuln=0;p.ward=0
+  local hp=p.hp;for _=1,120 do c.map:updateInteractive(1/60,c) end;near(p.hp,hp)
+  local plate
+  g.assets=setmetatable({drawArena=function(_,id) plate=id;return true end},{__index=function() return function() return false end end})
+  local drawn={}
+  g.assets.specialistBossIndex={}
+  g.assets.drawWeaver=function(_,id,x,y,size) drawn.weaver=size;return true end
+  g.assets.drawFocus=function(_,id,x,y,size) drawn.focus=size;return true end
+  g.assets.drawEnemy=function(_,id,x,y,size) drawn.enemy=size;return true end
+  c:spawnEnemy("ashling",800,440,false)
+  c:drawWorld();assert(plate=="foundry","Use the original Foundry plate")
+  local foundrySizes=U.copy(drawn)
+  local other=game();near(other.combat:spriteScale(),0.5)
+  other.assets=g.assets;other.combat:spawnEnemy("ashling",800,440,false)
+  other.combat:drawWorld()
+  for _,kind in ipairs({"weaver","focus","enemy"}) do near(foundrySizes[kind],drawn[kind]) end
+end)
+
+test("All arena cameras follow, clamp at world edges and preserve sprite scale",function()
+  for arena=1,3 do
+    local g=game();g.setup.arena=arena;g:newRun();local c=g.combat;local p=g.run.player
+    p.x=640;p.y=360
+    local x,y,scale=c:worldCameraTransform();near(x,-320);near(y,-180);near(scale,1)
+    p.x=800;p.y=440;x,y=c:worldCameraTransform();near(x,-480);near(y,-260)
+    -- The player's projected position stays centered away from world edges.
+    near(x+p.x*scale,320);near(y+p.y*scale,180)
+    p.x=30;p.y=30;x,y=c:worldCameraTransform();near(x,0);near(y,0)
+    p.x=1250;p.y=690;x,y=c:worldCameraTransform();near(x,-640);near(y,-360)
+    near(c:spriteScale()*scale,0.5)
+    local vx,vy=g:toWorldViewport(640,360)
+    near((vx-x)/scale,960);near((vy-y)/scale,540)
+  end
+end)
+
+test("Pixel health and armor slices preserve caps and add one column per percent",function()
+  local HUD=require("src.health_armor_hud")
+  assert(HUD.ready());near(HUD.percent(0,100),0);near(HUD.percent(0.1,100),1)
+  near(HUD.percent(200,100),100);near(HUD.percent(5,0),0)
+  for _,name in ipairs({"HealthBar","ArmorBar"}) do
+    local source=love.image.newImageData("game_assets/sprites/UI/"..name..".png")
+    for _,percent in ipairs({0,1,2,50,99,100}) do
+      love.graphics.push("all")
+      local canvas=love.graphics.newCanvas(114,12);love.graphics.setCanvas(canvas)
+      love.graphics.origin();love.graphics.clear(0,0,0,0);HUD.drawBar(name,0,0,percent,100)
+      love.graphics.pop();local result=canvas:newImageData()
+      for y=0,11 do for x=0,113 do
+        local r,g,b,a=result:getPixel(x,y)
+        if percent==0 or x>=12+percent then near(a,0)
+        else
+          local sx=x<6 and x or x<6+percent and 6 or x-percent+1
+          local sr,sg,sb,sa=source:getPixel(sx,y)
+          assert(math.abs(a-sa)<0.005)
+          if sa>0 then assert(math.abs(r-sr)<0.005 and math.abs(g-sg)<0.005 and math.abs(b-sb)<0.005) end
+        end
+      end end
+    end
+  end
+  local frame=love.image.newImageData("game_assets/sprites/UI/HealthArmorFrame.png")
+  love.graphics.push("all");local canvas=love.graphics.newCanvas(640,360)
+  love.graphics.setCanvas(canvas);love.graphics.origin();love.graphics.clear(0,0,0,0)
+  HUD.draw({hp=100,maxHp=100,ward=100,maxWard=100});love.graphics.pop()
+  local result=canvas:newImageData()
+  for y=0,63 do for x=0,159 do
+    local r,g,b,a=frame:getPixel(x,y)
+    if a==1 then local rr,gg,bb,aa=result:getPixel(x+16,y+16);near(aa,1);assert(math.abs(r-rr)<0.005 and math.abs(g-gg)<0.005 and math.abs(b-bb)<0.005) end
+  end end
+  near(select(4,result:getPixel(7,8)),0)
+end)
+
+test("Native resource values center on integer-scaled fill at every window size",function()
+  local HUD=require("src.health_armor_hud")
+  local font=love.graphics.newFont("game_assets/fonts/PixelCode.ttf",14)
+  for _,size in ipairs({{1280,720},{1920,1080},{1600,900},{1280,1024}}) do
+    local w,h=size[1],size[2];local scale=math.min(w/1280,h/720);local ws=math.floor(math.min(w/640,h/360))
+    local g={scale=scale,offsetX=(w-1280*scale)/2,offsetY=(h-720*scale)/2,worldScale=ws,worldOffsetX=(w-640*ws)/2,worldOffsetY=(h-360*ws)/2}
+    for _,value in ipairs({0,1,25,50,99,100}) do for _,top in ipairs({16,36}) do
+      local text,x,y=HUD.valueLayout(g,value,100,top,font)
+      assert(text==tostring(value))
+      local width=value==0 and 13 or 12+value
+      local cx=g.worldOffsetX+(56+width/2)*ws
+      local cy=g.worldOffsetY+(16+top+6)*ws
+      assert(math.abs(g.offsetX+(x+font:getWidth(text)/2)*scale-cx)<=0.51)
+      assert(math.abs(g.offsetY+(y+font:getHeight()/2)*scale-cy)<=0.51)
+    end end
+  end
+end)
+
 function T.run()
   local previous=Save.useMemory({});local rng=love.math.getRandomState()
   local ok,err=xpcall(function()

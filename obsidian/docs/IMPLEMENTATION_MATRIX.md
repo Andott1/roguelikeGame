@@ -1,12 +1,35 @@
 ---
 type: implementation-matrix
-updated: 2026-09-10
+updated: 2026-09-12
 tags:
   - implementation
   - source-of-truth
 ---
 
 # GDD implementation matrix
+
+## 2026-09-12 — Native health and armor values
+
+Current health and rechargeable armor/shield values now render as native-resolution white PixelCode text with a one-screen-pixel dark shadow. Each label is centered on its actual filled bar width (including caps), with vertical centering and screen-pixel snapping after integer world scaling and letterbox offsets. Zero remains visible at the minimum-fill center; fractional resource values round up consistently with the existing HUD. Sprite bars remain on the internal canvas.
+
+**74 native cases pass** (14 integrity + 10 historical expedition + 50 foundation). New alignment checks cover 0/1/25/50/99/100 values at 720p, 1080p, 1600 × 900 and 1280 × 1024. Native 50% 720p plus 1% and full 1080p captures were inspected: `smoke-resource-values-half.png`, `smoke-resource-values-one.png`, `smoke-resource-values-full.png` (ignored local outputs). See [[docs/HEALTH_ARMOR_HUD]].
+
+
+## 2026-09-12 — Pixel health and armor HUD
+
+Integrated the owner-supplied `HealthBar.png`, `ArmorBar.png` and `HealthArmorFrame.png` from `game_assets/sprites/UI/`. Bars use nine source slices (6/1/6 pixels across, three 4px rows). For each positive integer percentage, repeat the middle column that many times between intact caps; 0% draws no fill. Fractional positive percentages round up so a living sliver remains visible. The frame overlays the fills at (16,16) on the internal 640 × 360 canvas, after the camera transform. Health uses frame-local (40,16) through (151,27); armor uses (40,36) through (151,47), inclusive. Armor artwork displays the existing rechargeable Ward/Shield resource, not the separate damage-reduction stat. Other UI remains native-resolution. Tooltips are mapped to the new geometry; old bars remain as missing-asset fallback.
+
+**73 native cases pass** (14 integrity + 10 historical expedition + 49 foundation). Pixel regressions cover 0/1/2/50/99/100%, unchanged source caps, widths, transparency and frame-over-fill layering. Full 720p and 1% 1080p captures were inspected; their HUD pixels were verified as exact 2×/3× blocks. See [[docs/HEALTH_ARMOR_HUD]].
+
+
+## 2026-09-12 — Current arena direction
+
+The owner clarified that the expedition redesign was an idea, not the intended game. Cinderweave currently follows a simple **Brotato-style arena survival and between-wave build loop**, with the implemented simplified Focus/Rune vocabulary. The 36-Rune, seven-Focus, eight-Weaver arena v2 baseline remains current; this clarification does not replace its executable spell rules. Expedition documents and Stage A code are retained only as historical experiments, not a roadmap or a dependency.
+
+All three arenas use their original illustrated backgrounds with the same following 640 × 360 camera over the 1280 × 720 world. The owner clarified that Drowned Archive and Glass Garden must follow like Crucible Foundry. Character and orbiting Focus artwork matches the other arenas' screen size. The test-layout central damage rectangles, doors, consoles and interior collision are removed. Outer arena bounds and the wave loop remain. Old checkpoints cannot restore retired map fixtures. See [[ARENA_SIMPLIFICATION]] for implementation and verification.
+
+
+**Current verification:** 74 native named cases pass. Foundry, Archive and Garden 720p renders were inspected; see [[docs/TESTING]] and [[docs/ARENA_SIMPLIFICATION]]. All dated entries below preserve earlier checkpoints and do not override the September 12 direction.
 
 ## 2026-09-11 - Repository cleanup
 
@@ -40,9 +63,9 @@ Removed 48 untracked validation/tooling outputs; runtime assets and executable t
 
 Historical deliverable: [[FORGE_COMPOSITION_MOCKUPS]] supplied four browser states and eight exports. The owner subsequently approved them; native integration is recorded above. The 50-case result described that earlier mockup milestone.
 
-## Forge visual acceptance — pending
+## Historical Forge rejection — superseded by approved composition
 
-The owner rejected the current sprite/font composition. [[FORGE_UI_REFERENCE_RESEARCH]] records inspected reference screens and a proposed Build/Shop composition. Research complete; mockups and the proposed layout are not implemented or accepted. Earlier automated/render checks establish executable coverage, not usability approval.
+The owner rejected the current sprite/font composition. [[FORGE_UI_REFERENCE_RESEARCH]] records inspected reference screens and a proposed Build/Shop composition. At that historical checkpoint the mockups and layout were not implemented or accepted; the September 11 entries above record their subsequent approval and implementation. Earlier automated/render checks establish executable coverage, not usability approval.
 
 ## 2026-09-10 - PixelCode font
 
@@ -123,7 +146,7 @@ Detailed fixtures and acceptance: [[EXPEDITION_PROTOTYPE_V0_1]]. Research: [[EXP
 | Aether and Insights | ✅ | XP + bank, partial conversion, one queued choice per earned level; all pending Insights resolve before wave exit | Banish UI and more choice types |
 | Forge economy | ✅ | Four offers, exact visible Rune/Focus costs, inspectable weighting, Blueprint, current-visit locks, rerolls, prices, purchase destinations, installed-match directions, 50%-base-value Satchel sales, and bank-aware undo/redo | Full pity analytics and shop-offer salvage action |
 | Weavers | ✅ | Eight selectable starters; setup cards state each currently executable modifier and identify unwired identity rules | Finish every authored rule edge case and challenges |
-| Arenas | 🟡 | Three illustrated runtime plates, exact material-seed recipes, code-driven edge ambience, bounds, and shared boss primitives; Crucible Foundry is selected as the first pixel vertical slice | Replace Foundry with a true top-down modular kit, nested expansion sectors, shattering wall transitions, and floor-only material interaction; retain the painted plate until verified |
+| Arenas | 🟡 | Three illustrated runtime plates, exact material-seed recipes, code-driven edge ambience, bounds, and shared boss primitives; Crucible Foundry is selected as the first pixel vertical slice | Keep the restored original Foundry plate and open interior; modular sectors, wall transitions and added test machinery are outside the current simplicity scope |
 | Catalyst Wells | 📋 | Data/UX concept documented | Implement after movement-objective question is discussed |
 | Routine enemies | 🟡 | Twelve painted identities and behaviors; chargers and ranged acid attackers expose visible/audio windups and distinct attack art | Convert the current twelve to 48 × 48 pixel cells after the Weaver family, then reach 24 and improve material tactics |
 | Specialists/counters | 🟡 | Five adaptive specialists with distinct illustrated silhouettes and segmented elite/specialist aura language | Reach eight and validate non-immunity rule |
@@ -143,7 +166,7 @@ Detailed fixtures and acceptance: [[EXPEDITION_PROTOTYPE_V0_1]]. Research: [[EXP
 | Audio direction | 🟡 | Arena-aware four-layer synthesized score, state/boss mixing, separate mix controls, and eighteen prioritized/cooldown-limited cues including charge, enemy attack, and boss slam | Replace synthesis with mastered production recordings and spatial cues |
 | Balance framework | 🟡 | Explicit projectile ranges/caps, reduced active-enemy curve, non-Storm damage floors, capped conduction, status damage, difficulty settings | Automated full-wave DPS/archetype runs and human midgame comparisons |
 | Content scope | 🟡 | Counts tracked in [[STATUS]] | Expand after system decisions stabilize |
-| Technical targets | 🟡 | Fixed update, explicit 420-enemy/720-player-projectile/150-enemy-projectile caps, distance expiry, clustered pickup rendering, grid, pooling-friendly tables, native framebuffer rendering, an executable expanded Foundry 1280 × 720 world contract, a 640 × 360 nearest-filtered internal world canvas, integer window scaling, and a separate native-resolution UI pass | Replace the composite Foundry backdrop with exact modular tile slicing and collision consumption, implement the true 640 × 360 integer-scaled world with a separate native-resolution UI, then complete profiler budgets, ECS/pooling, and replay streams |
+| Technical targets | 🟡 | Variable-step arena update (fixed-step expedition experiment), explicit 420-enemy/720-player-projectile/150-enemy-projectile caps, distance expiry, clustered pickup rendering, grid, pooling-friendly tables, native framebuffer rendering, an executable expanded Foundry 1280 × 720 world contract, a 640 × 360 nearest-filtered internal world canvas, integer window scaling, and a separate native-resolution UI pass | Keep the simple illustrated arena and existing following camera; measure profiler budgets before considering further architecture changes |
 | Save/replay | 🟡 | Version-2 Forge/start-of-Surge checkpoints with RNG/material/map state; Forge edits/offers retained; legacy untagged saves restart the recorded Surge; test saves isolated in memory | Exact-frame replay, crash-safe writes, comprehensive schema migrations |
 | Production plan | ✅ docs | GDD milestones and acceptance gates | Use this matrix for exits |
 | Playtest criteria | 📋 | Criteria documented | Instrument test harness and recruit testers |
